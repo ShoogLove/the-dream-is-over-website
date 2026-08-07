@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280" shape-rendering="crispEdges">
+<rect width="320" height="280" fill="none"/>
+<g fill="none" stroke="#fff" stroke-width="5">
+  <path d="M214 34h36v18h-36z"/>
+  <path d="M230 52v42"/>
+  <path d="M176 84c28-38 84-28 92 8"/>
+  <path d="M254 92l26 26"/>
+  <path d="M120 196h124"/>
+  <path d="M110 204h144"/>
+  <path d="M128 188c4-42 30-70 62-70s58 28 62 70"/>
+  <ellipse cx="190" cy="150" rx="38" ry="48"/>
+  <path d="M174 144h8m16 0h8m-28 22c8 6 18 6 26 0"/>
+  <path d="M154 178c14 10 58 10 72 0"/>
+  <path d="M215 28c-22 0-36 14-36 30 0 10 6 18 14 24"/>
+</g>
+<g fill="#fff">
+  <rect x="177" y="141" width="8" height="8"/>
+  <rect x="198" y="141" width="8" height="8"/>
+  <rect x="150" y="202" width="8" height="8"/>
+  <rect x="232" y="202" width="8" height="8"/>
+</g>
+</svg>

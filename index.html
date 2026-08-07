@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0718bb">
+  <title>The Dream Is Over — Shoogy</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="site">
+    <header class="album-header">
+      <h1>the Dream is <span id="headline-over">over</span></h1>
+
+      <button class="album-image" type="button" aria-label="Album illustration">
+        <img
+          id="album-illustration"
+          src="images/cloche-open.png"
+          alt="A hand lifting a cloche to reveal a head on a platter"
+          draggable="false"
+        >
+      </button>
+    </header>
+
+    <section class="playlist" aria-label="Album track list">
+      <button class="track" type="button"
+        data-title="Wishful Thinking"
+        data-src="audio/01%20Wishful%20Thinking%20Mix.wav">
+        <span class="track-number">01</span>
+        <span class="track-title">wishful thinking</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="Salty"
+        data-src="audio/02%20Salty.wav">
+        <span class="track-number">02</span>
+        <span class="track-title">salty</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="Epiphany"
+        data-src="audio/03%20Epiphany.wav"
+        data-open-image="images/cloche-open-sunglasses.png">
+        <span class="track-number">03</span>
+        <span class="track-title">epiphany</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="The Dream Is Over"
+        data-src="audio/04%20The%20Dream%20is%20Over.wav">
+        <span class="track-number">04</span>
+        <span class="track-title">the dream is over</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="HoneyBees"
+        data-src="audio/05%20HoneyBees.wav"
+        data-open-image="images/cloche-open-smiling.png">
+        <span class="track-number">05</span>
+        <span class="track-title">honeybees</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="Temporary Beauty"
+        data-src="audio/06%20Temporary%20Beauty.wav">
+        <span class="track-number">06</span>
+        <span class="track-title">temporary beauty</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="Love Will Fall In Me"
+        data-src="audio/07%20Love%20Will%20Fall%20In%20Me.wav"
+        data-open-image="images/cloche-open-sunglasses.png">
+        <span class="track-number">07</span>
+        <span class="track-title">love will fall in me</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="Crumbs On the Floor"
+        data-src="audio/08%20Crumbs%20on%20the%20Floor.wav">
+        <span class="track-number">08</span>
+        <span class="track-title">crumbs on the floor</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="HellVen"
+        data-src="audio/09%20HellVen.wav">
+        <span class="track-number">09</span>
+        <span class="track-title">hellven</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="Over Your Shoulder"
+        data-src="audio/10%20Over%20Your%20Shoulder.wav">
+        <span class="track-number">10</span>
+        <span class="track-title">over your shoulder</span>
+        <span class="track-status">play</span>
+      </button>
+
+      <button class="track" type="button"
+        data-title="Limited Time"
+        data-src="audio/11%20Limited%20Time.wav">
+        <span class="track-number">11</span>
+        <span class="track-title">limited time</span>
+        <span class="track-status">play</span>
+      </button>
+    </section>
+
+    <p class="listeners">
+      people listening right now: <span id="listener-count">27</span>
+    </p>
+
+    <nav class="site-menu" aria-label="Album information">
+      <button type="button" data-panel="lyrics">
+        <img src="images/icon-lyrics.svg" alt="" draggable="false">
+        <span>lyrics</span>
+      </button>
+
+      <button type="button" id="credits-button">
+        <img src="images/icon-credits.svg" alt="" draggable="false">
+        <span>credits</span>
+      </button>
+
+      <a href="https://www.instagram.com/shoogy_green/" target="_blank" rel="noopener">
+        <img src="images/icon-contact.svg" alt="" draggable="false">
+        <span>contact</span>
+      </a>
+    </nav>
+
+    <section class="info-panel" id="lyrics" hidden>
+      <button class="close-panel" type="button">close</button>
+      <h2>lyrics</h2>
+      <p id="lyrics-content">Select a song first.</p>
+    </section>
+
+    <audio id="audio-player" preload="metadata"></audio>
+
+    <footer>
+      <p>© 2026 Shoogy</p>
+    </footer>
+
+    <button
+      class="mystery-mark"
+      id="mystery-mark"
+      type="button"
+      aria-label="A curious question mark. Try dragging it somewhere."
+    >?</button>
+  </main>
+
+  <div class="art-player" id="art-player" hidden>
+    <div class="art-player-frame">
+      <button
+        class="art-player-close"
+        id="art-player-close"
+        type="button"
+        aria-label="Close player"
+      >×</button>
+
+      <p class="art-player-track" id="art-player-track">&nbsp;</p>
+
+      <div class="art-player-controls">
+        <button
+          class="art-player-btn art-player-play"
+          id="art-player-play"
+          type="button"
+          aria-label="Play"
+        ></button>
+
+        <button
+          class="art-player-btn art-player-shuffle"
+          id="art-player-shuffle"
+          type="button"
+          aria-label="Shuffle to a random track"
+        >⇄</button>
+
+        <div class="art-player-seek" id="art-player-seek">
+          <div class="art-player-seek-track">
+            <div class="art-player-seek-fill" id="art-player-seek-fill"></div>
+            <div class="art-player-seek-handle" id="art-player-seek-handle"></div>
+          </div>
+        </div>
+
+        <span class="art-player-time" id="art-player-time">0:00 / 0:00</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="credits-window" id="credits-window" hidden>
+    <div class="credits-window-frame">
+      <button
+        class="credits-window-close"
+        id="credits-window-close"
+        type="button"
+        aria-label="Close credits"
+      >×</button>
+
+      <h2 class="credits-window-title">credits</h2>
+
+      <div class="credits-window-body">
+        <p>Written and performed by Shoogy.</p>
+        <p>Replace this text with your full album credits.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="mystery-window" id="mystery-window" hidden>
+    <div class="mystery-window-frame">
+      <button
+        class="mystery-window-close"
+        id="mystery-window-close"
+        type="button"
+        aria-label="Close"
+      >×</button>
+
+      <p class="mystery-window-message">the dream is over?<br>no. it's just getting started.</p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
