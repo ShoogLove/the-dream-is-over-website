@@ -170,7 +170,7 @@ h1 {
 
 .site-menu {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   margin-top: 28px;
 }
@@ -439,6 +439,7 @@ footer {
 
 .credits-window-body p {
   margin: 0 0 10px;
+  text-align: center;
   font-size: 13px;
 }
 
@@ -538,5 +539,72 @@ footer {
 
   .track {
     padding-block: 14px;
+  }
+}
+
+/* Spinning head in the credits window */
+.head-turn {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 14px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  perspective: 600px;
+}
+
+.head-turn.is-grabbing {
+  cursor: grabbing;
+}
+
+.head-turn img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* Placeholder until the turnaround drawings exist: a flat spin. */
+.head-turn.is-placeholder img {
+  animation: head-flat-spin 4s linear infinite;
+}
+
+@keyframes head-flat-spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .head-turn.is-placeholder img {
+    animation: none;
+  }
+}
+
+/* Two credits windows open together: side by side, or stacked on small screens. */
+.credits-window {
+  left: calc(50% - 170px);
+}
+
+.cello-window {
+  left: calc(50% + 170px);
+}
+
+@media (max-width: 720px) {
+  .credits-window,
+  .cello-window {
+    left: 50%;
+    width: min(260px, calc(100vw - 32px));
+  }
+
+  .credits-window {
+    top: 28%;
+  }
+
+  .cello-window {
+    top: 72%;
   }
 }

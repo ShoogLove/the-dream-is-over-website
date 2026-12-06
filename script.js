@@ -26,6 +26,9 @@ const creditsButton = document.querySelector("#credits-button");
 const creditsWindow = document.querySelector("#credits-window");
 const creditsWindowFrame = document.querySelector(".credits-window-frame");
 const creditsWindowClose = document.querySelector("#credits-window-close");
+const celloWindow = document.querySelector("#cello-window");
+const celloWindowFrame = celloWindow.querySelector(".credits-window-frame");
+const celloWindowClose = document.querySelector("#cello-window-close");
 
 const mysteryMark = document.querySelector("#mystery-mark");
 const mysteryWindow = document.querySelector("#mystery-window");
@@ -347,7 +350,8 @@ function makeDraggable(container, frame, excludeSelector) {
 }
 
 makeDraggable(artPlayer, artPlayerFrame, ".art-player-btn, .art-player-seek, .art-player-close");
-makeDraggable(creditsWindow, creditsWindowFrame, ".credits-window-close");
+makeDraggable(creditsWindow, creditsWindowFrame, ".credits-window-close, .head-turn");
+makeDraggable(celloWindow, celloWindowFrame, ".credits-window-close, .head-turn");
 
 mysteryMark.addEventListener("pointerdown", (event) => {
   const startRect = mysteryMark.getBoundingClientRect();
@@ -420,10 +424,15 @@ closeButtons.forEach((button) => {
 
 creditsButton.addEventListener("click", () => {
   openPopup(creditsWindow);
+  openPopup(celloWindow);
 });
 
 creditsWindowClose.addEventListener("click", () => {
   closePopup(creditsWindow, creditsWindowFrame);
+});
+
+celloWindowClose.addEventListener("click", () => {
+  closePopup(celloWindow, celloWindowFrame);
 });
 
 artPlayerClose.addEventListener("click", () => {

@@ -135,10 +135,13 @@
         <span>contact</span>
       </a>
 
+      <!-- Snake game hidden for now. To bring it back, remove these comment marks
+           and change grid-template-columns in .site-menu (style.css) back to repeat(4, 1fr).
       <a href="snake-game.html" target="_blank" rel="noopener" id="game-button">
         <img src="images/icon-game.svg" alt="" draggable="false">
         <span>shoogsnake</span>
       </a>
+      -->
     </nav>
 
     <section class="info-panel" id="lyrics" hidden>
@@ -208,11 +211,44 @@
         aria-label="Close credits"
       >×</button>
 
-      <h2 class="credits-window-title">credits</h2>
+      <!-- Spinning head: plays the drawings in images/head-turn/ (01.png, 02.png ...).
+           data-frames = how many drawings there are; 0 spins the placeholder like a card. -->
+      <div
+        class="head-turn"
+        id="head-turn"
+        data-folder="images/head-turn/"
+        data-frames="8"
+        data-placeholder="images/snake-head.png"
+        role="img"
+        aria-label="Shoogy's head turning around"
+      ></div>
 
       <div class="credits-window-body">
-        <p>Written and performed by Shoogy.</p>
-        <p>Replace this text with your full album credits.</p>
+        <p>Written and performed by Shoogy</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="credits-window cello-window" id="cello-window" hidden>
+    <div class="credits-window-frame">
+      <button
+        class="credits-window-close"
+        id="cello-window-close"
+        type="button"
+        aria-label="Close cello credit"
+      >×</button>
+
+      <div
+        class="head-turn"
+        data-folder="images/cello-turn/"
+        data-ext="webp"
+        data-frames="8"
+        role="img"
+        aria-label="Amit Kachman with her cello, turning around"
+      ></div>
+
+      <div class="credits-window-body">
+        <p>Cello by Amit Kachman</p>
       </div>
     </div>
   </div>
@@ -231,6 +267,7 @@
   </div>
 
   <script src="script.js"></script>
+  <script src="head-turn.js"></script>
   <script type="module" src="listeners.js"></script>
 </body>
 </html>
