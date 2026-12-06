@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0718bb">
+  <title>ShoogSnake — the Dream Is Over</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    :root {
+      --lcd-bg: #b0c98a;
+      --lcd-fg: #1f2b12;
+    }
+
+    .game-page {
+      width: min(100% - 28px, 560px);
+      margin: 0 auto;
+      padding: 34px 0 26px;
+      text-align: center;
+    }
+
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .game-back {
+      color: var(--foreground);
+      text-decoration: none;
+      font-size: 13px;
+      text-transform: lowercase;
+      border-bottom: 1px dotted var(--foreground);
+      cursor: inherit;
+    }
+
+    .game-header h1 {
+      margin: 0;
+      font-size: clamp(22px, 6vw, 30px);
+      font-weight: normal;
+      letter-spacing: -1.5px;
+    }
+
+    .game-header-spacer {
+      width: 60px;
+    }
+
+    .game-hud {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      text-transform: lowercase;
+    }
+
+    .game-hud span {
+      padding: 6px 10px;
+      border: 1px solid var(--foreground);
+    }
+
+    .game-board-wrap {
+      position: relative;
+      width: min(480px, 100%);
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 2px solid var(--lcd-fg);
+      background: var(--lcd-bg);
+      box-shadow:
+        inset 0 0 0 5px var(--lcd-bg),
+        inset 0 0 0 7px var(--lcd-fg);
+      cursor: inherit;
+    }
+
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      background: rgba(31, 43, 18, 0.94);
+      color: var(--lcd-bg);
+      text-align: center;
+      transition: opacity 0.2s ease-out;
+    }
+
+    .game-overlay[hidden] {
+      display: none;
+    }
+
+    .game-overlay-title {
+      margin: 0;
+      font-size: clamp(20px, 6vw, 28px);
+      letter-spacing: -1px;
+    }
+
+    .game-overlay-sub {
+      margin: 0;
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    .game-overlay-sub.game-overlay-score {
+      margin: 4px 0 0;
+      font-size: 15px;
+      opacity: 1;
+      text-transform: lowercase;
+    }
+
+    .game-overlay button {
+      margin-top: 8px;
+      padding: 9px 18px;
+      border: 1px solid var(--lcd-bg);
+      background: transparent;
+      color: var(--lcd-bg);
+      cursor: inherit;
+      text-transform: lowercase;
+      font-size: 13px;
+    }
+
+    .game-overlay button:hover,
+    .game-overlay button:focus-visible {
+      background: var(--lcd-bg);
+      color: var(--lcd-fg);
+    }
+
+    .game-hint {
+      margin: 16px 0 0;
+      font-size: 12px;
+      opacity: 0.75;
+      text-transform: lowercase;
+    }
+
+    .game-touch-controls {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .game-touch-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .game-touch-controls button {
+      width: 52px;
+      height: 52px;
+      border: 1px solid var(--foreground);
+      background: transparent;
+      color: var(--foreground);
+      font-size: 20px;
+      cursor: inherit;
+      touch-action: manipulation;
+    }
+
+    .game-touch-controls button:active {
+      background: var(--foreground);
+      color: var(--background);
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .game-touch-controls {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-page">
+    <header class="game-header">
+      <a class="game-back" href="index.html">&larr; back</a>
+      <h1>ShoogSnake</h1>
+      <span class="game-header-spacer" aria-hidden="true"></span>
+    </header>
+
+    <div class="game-hud">
+      <span>score: <strong id="score">0</strong></span>
+      <span>best: <strong id="best">0</strong></span>
+    </div>
+
+    <div class="game-board-wrap">
+      <canvas id="game-canvas" width="480" height="480" aria-label="ShoogSnake game board"></canvas>
+      <div class="game-overlay" id="game-overlay">
+        <p class="game-overlay-title" id="overlay-title">ShoogSnake</p>
+        <p class="game-overlay-sub" id="overlay-sub">eat the dish. don't eat yourself.</p>
+        <button type="button" id="overlay-button">play</button>
+      </div>
+    </div>
+
+    <div class="game-touch-controls" id="touch-controls" aria-hidden="true">
+      <button type="button" data-dir="up" aria-label="Move up">&uarr;</button>
+      <div class="game-touch-row">
+        <button type="button" data-dir="left" aria-label="Move left">&larr;</button>
+        <button type="button" data-dir="down" aria-label="Move down">&darr;</button>
+        <button type="button" data-dir="right" aria-label="Move right">&rarr;</button>
+      </div>
+    </div>
+
+    <p class="game-hint">arrow keys / wasd to move &middot; space to pause</p>
+  </main>
+
+  <script src="snake-game.js"></script>
+</body>
+</html>

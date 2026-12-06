@@ -44,8 +44,14 @@ document.body.appendChild(foldCursorImage);
 
 const FOLD_CURSOR_HOTSPOT = { x: 9, y: 0 };
 let cursorFoldTimer = null;
+let suppressNextClickFold = false;
 
 function playCursorFold(event) {
+  if (suppressNextClickFold) {
+    suppressNextClickFold = false;
+    return;
+  }
+
   clearTimeout(cursorFoldTimer);
 
   foldCursorImage.style.left = `${event.clientX - FOLD_CURSOR_HOTSPOT.x}px`;
@@ -64,7 +70,12 @@ document.addEventListener("click", playCursorFold);
 const clickSoundTemplate = new Audio("audio/click.wav");
 clickSoundTemplate.preload = "auto";
 
-function playClickSound() {
+function playClickSound(event) {
+  // No click sound for anything inside the music player window.
+  if (event.target.closest("#art-player")) {
+    return;
+  }
+
   const sound = clickSoundTemplate.cloneNode();
   sound.play().catch(() => {});
 }
@@ -172,7 +183,7 @@ function updateArtPlayerSeek() {
   artPlayerTime.textContent = `${formatTime(audioPlayer.currentTime)} / ${formatTime(audioPlayer.duration)}`;
 }
 
-async function playTrack(track) {
+async function playTrack(track, { animate = true } = {}) {
   const source = track.dataset.src;
   const title = track.dataset.title;
 
@@ -190,7 +201,9 @@ async function playTrack(track) {
   }
 
   resetTrackButtons();
-  animateCloche(track.dataset.openImage || "images/cloche-open.png");
+  if (animate) {
+    animateCloche(track.dataset.openImage || "images/cloche-open.png");
+  }
 
   activeTrack = track;
   track.classList.add("is-playing");
@@ -203,7 +216,9 @@ async function playTrack(track) {
   }
 
   try {
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    if (animate) {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
     await audioPlayer.play();
     setArtPlayerPlaying(true);
   } catch (error) {
@@ -242,7 +257,7 @@ audioPlayer.addEventListener("timeupdate", updateArtPlayerSeek);
 
 artPlayerPlayButton.addEventListener("click", () => {
   if (activeTrack) {
-    playTrack(activeTrack);
+    playTrack(activeTrack, { animate: false });
   }
 });
 
@@ -297,9 +312,15 @@ function makeDraggable(container, frame, excludeSelector) {
     container.style.top = `${startRect.top}px`;
     container.style.bottom = "auto";
 
+    let moved = false;
+
     const onMove = (moveEvent) => {
       const dx = moveEvent.clientX - pointerStartX;
       const dy = moveEvent.clientY - pointerStartY;
+
+      if (!moved && Math.hypot(dx, dy) > 3) {
+        moved = true;
+      }
 
       const maxLeft = window.innerWidth - startRect.width;
       const maxTop = window.innerHeight - startRect.height;
@@ -311,6 +332,13 @@ function makeDraggable(container, frame, excludeSelector) {
     const onUp = () => {
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerup", onUp);
+
+      // A drag ends with a click event on release — skip the fold-hand cursor
+      // for that one click so moving the player doesn't flash the second image.
+      if (moved) {
+        suppressNextClickFold = true;
+        setTimeout(() => { suppressNextClickFold = false; }, 400);
+      }
     };
 
     document.addEventListener("pointermove", onMove);
