@@ -331,9 +331,15 @@ footer {
 .art-player-shuffle {
   font-size: 15px;
   color: var(--foreground);
+}
+
+/* Quick "bump" when the play or shuffle button is clicked. */
+.art-player-play,
+.art-player-shuffle {
   transition: transform 0.15s ease-out;
 }
 
+.art-player-play.is-bumped,
 .art-player-shuffle.is-bumped {
   transform: scale(0.85) rotate(15deg);
 }

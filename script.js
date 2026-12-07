@@ -70,17 +70,31 @@ function playCursorFold(event) {
 
 document.addEventListener("click", playCursorFold);
 
-const clickSoundTemplate = new Audio("audio/click.wav");
-clickSoundTemplate.preload = "auto";
+// Click sound through the Web Audio API: the sound is loaded and decoded once,
+// so every click plays instantly (a new <audio> element per click lags, especially on Safari/iPhone).
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+const clickContext = AudioContextClass ? new AudioContextClass() : null;
+let clickBuffer = null;
 
-function playClickSound(event) {
-  // No click sound for anything inside the music player window.
-  if (event.target.closest("#art-player")) {
-    return;
+if (clickContext) {
+  fetch("audio/click.wav")
+    .then((response) => response.arrayBuffer())
+    .then((data) => new Promise((resolve, reject) => clickContext.decodeAudioData(data, resolve, reject)))
+    .then((buffer) => { clickBuffer = buffer; })
+    .catch(() => {});
+}
+
+// Plays on every click anywhere on the page, including the music player's buttons.
+function playClickSound() {
+  if (clickContext && clickBuffer) {
+    if (clickContext.state === "suspended") clickContext.resume();
+    const source = clickContext.createBufferSource();
+    source.buffer = clickBuffer;
+    source.connect(clickContext.destination);
+    source.start();
+  } else {
+    new Audio("audio/click.wav").play().catch(() => {});
   }
-
-  const sound = clickSoundTemplate.cloneNode();
-  sound.play().catch(() => {});
 }
 
 document.addEventListener("click", playClickSound);
@@ -219,9 +233,7 @@ async function playTrack(track, { animate = true } = {}) {
   }
 
   try {
-    if (animate) {
-      await new Promise((resolve) => setTimeout(resolve, 700));
-    }
+    // Start right away; the cloche animation plays at the same time.
     await audioPlayer.play();
     setArtPlayerPlaying(true);
   } catch (error) {
@@ -258,16 +270,21 @@ audioPlayer.addEventListener("ended", () => {
 
 audioPlayer.addEventListener("timeupdate", updateArtPlayerSeek);
 
+function bumpButton(button) {
+  button.classList.remove("is-bumped");
+  requestAnimationFrame(() => button.classList.add("is-bumped"));
+  setTimeout(() => button.classList.remove("is-bumped"), 150);
+}
+
 artPlayerPlayButton.addEventListener("click", () => {
+  bumpButton(artPlayerPlayButton);
   if (activeTrack) {
     playTrack(activeTrack, { animate: false });
   }
 });
 
 artPlayerShuffleButton.addEventListener("click", () => {
-  artPlayerShuffleButton.classList.remove("is-bumped");
-  requestAnimationFrame(() => artPlayerShuffleButton.classList.add("is-bumped"));
-  setTimeout(() => artPlayerShuffleButton.classList.remove("is-bumped"), 150);
+  bumpButton(artPlayerShuffleButton);
 
   const otherTracks = tracks.filter((track) => track !== activeTrack);
   const pool = otherTracks.length > 0 ? otherTracks : tracks;

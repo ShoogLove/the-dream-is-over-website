@@ -14,10 +14,11 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR-ANON-PUBLIC-KEY';
+const SUPABASE_URL = 'https://fsagdldefllmwrlnehqi.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_CYEY4dx_Ow28vrvi1uSqgQ_uN3FTpgJ';
 
 const countEl = document.getElementById('listener-count');
+const lineEl = countEl ? countEl.closest('.listeners') : null;
 
 // Do nothing until the keys are filled in, so the static fallback number stays.
 const keysReady =
@@ -36,6 +37,7 @@ if (keysReady) {
     .on('presence', { event: 'sync' }, () => {
       const online = Object.keys(channel.presenceState()).length;
       countEl.textContent = online;
+      if (lineEl) lineEl.hidden = false; // show the line once the real number is in
     })
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') {
