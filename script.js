@@ -5,11 +5,7 @@ const tracks = [...document.querySelectorAll(".track")];
 const illustration = document.querySelector("#album-illustration");
 const albumImageButton = document.querySelector(".album-image");
 const headlineOver = document.querySelector("#headline-over");
-const lyricsContent = document.querySelector("#lyrics-content");
 
-const menuButtons = document.querySelectorAll("[data-panel]");
-const panels = document.querySelectorAll(".info-panel");
-const closeButtons = document.querySelectorAll(".close-panel");
 
 const artPlayer = document.querySelector("#art-player");
 const artPlayerTrack = document.querySelector("#art-player-track");
@@ -29,6 +25,11 @@ const creditsWindowClose = document.querySelector("#credits-window-close");
 const celloWindow = document.querySelector("#cello-window");
 const celloWindowFrame = celloWindow.querySelector(".credits-window-frame");
 const celloWindowClose = document.querySelector("#cello-window-close");
+const lyricsWindow = document.querySelector("#lyrics-window");
+const lyricsWindowFrame = lyricsWindow.querySelector(".credits-window-frame");
+const lyricsWindowClose = document.querySelector("#lyrics-window-close");
+const lyricsTitle = document.querySelector("#lyrics-title");
+const lyricsText = document.querySelector("#lyrics-text");
 
 const mysteryMark = document.querySelector("#mystery-mark");
 const mysteryWindow = document.querySelector("#mystery-window");
@@ -98,20 +99,6 @@ function playClickSound() {
 }
 
 document.addEventListener("click", playClickSound);
-
-const lyrics = {
-  "Wishful Thinking": "Add lyrics here.",
-  "Salty": "Add lyrics here.",
-  "Epiphany": "Add lyrics here.",
-  "The Dream Is Over": "Add lyrics here.",
-  "HoneyBees": "Add lyrics here.",
-  "Temporary Beauty": "Add lyrics here.",
-  "Love Will Fall In Me": "Add lyrics here.",
-  "Crumbs On the Floor": "Add lyrics here.",
-  "HellVen": "Add lyrics here.",
-  "Over Your Shoulder": "Add lyrics here.",
-  "Limited Time": "Add lyrics here."
-};
 
 function resetTrackButtons() {
   tracks.forEach((track) => {
@@ -225,8 +212,10 @@ async function playTrack(track, { animate = true } = {}) {
   activeTrack = track;
   track.classList.add("is-playing");
   track.querySelector(".track-status").textContent = "pause";
-  lyricsContent.textContent = lyrics[title] ?? "Lyrics not added yet.";
+  if (!lyricsWindow.hidden) showLyrics(title);
   showArtPlayer(title);
+  setSongLink(track);
+  updateMediaSession(title);
 
   if (audioPlayer.getAttribute("src") !== source) {
     audioPlayer.src = source;
@@ -243,8 +232,23 @@ async function playTrack(track, { animate = true } = {}) {
   }
 }
 
+// Before the first song plays, start downloading whichever song someone
+// points at or touches, so it's already loading by the time the click lands.
+function warmTrack(track) {
+  const source = track.dataset.src;
+  if (!source || audioPlayer.getAttribute("src")) return;
+  audioPlayer.preload = "auto";
+  audioPlayer.src = source;
+}
+
 tracks.forEach((track) => {
-  track.addEventListener("click", () => playTrack(track));
+  track.addEventListener("click", () => {
+    bumpButton(track.querySelector(".track-status"));
+    playTrack(track);
+  });
+  track.addEventListener("pointerenter", () => warmTrack(track));
+  track.addEventListener("pointerdown", () => warmTrack(track));
+  track.addEventListener("focus", () => warmTrack(track));
 });
 
 document.addEventListener("keydown", (event) => {
@@ -269,6 +273,7 @@ audioPlayer.addEventListener("ended", () => {
 });
 
 audioPlayer.addEventListener("timeupdate", updateArtPlayerSeek);
+audioPlayer.addEventListener("loadedmetadata", updateArtPlayerSeek);
 
 function bumpButton(button) {
   button.classList.remove("is-bumped");
@@ -369,6 +374,7 @@ function makeDraggable(container, frame, excludeSelector) {
 makeDraggable(artPlayer, artPlayerFrame, ".art-player-btn, .art-player-seek, .art-player-close");
 makeDraggable(creditsWindow, creditsWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(celloWindow, celloWindowFrame, ".credits-window-close, .head-turn");
+makeDraggable(lyricsWindow, lyricsWindowFrame, "button, .lyrics-text");
 
 mysteryMark.addEventListener("pointerdown", (event) => {
   const startRect = mysteryMark.getBoundingClientRect();
@@ -423,22 +429,6 @@ mysteryWindowClose.addEventListener("click", () => {
   closePopup(mysteryWindow, mysteryWindowFrame);
 });
 
-menuButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    const selectedPanel = document.querySelector(`#${button.dataset.panel}`);
-
-    panels.forEach((panel) => {
-      panel.hidden = panel !== selectedPanel;
-    });
-  });
-});
-
-closeButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    button.closest(".info-panel").hidden = true;
-  });
-});
-
 creditsButton.addEventListener("click", () => {
   openPopup(creditsWindow);
   openPopup(celloWindow);
@@ -452,12 +442,271 @@ celloWindowClose.addEventListener("click", () => {
   closePopup(celloWindow, celloWindowFrame);
 });
 
+// Lyrics window: shows the playing song's lyrics, or the song list when
+// nothing is playing. Words live in lyrics.js.
+// Line timings come from lyrics-timing.js: [start, end] in seconds per line.
+// Songs without timings just show the words, with no highlighting.
+const LYRIC_TIMINGS = typeof LYRIC_TIMES === "object" ? LYRIC_TIMES : {};
+let lyricsShownTitle = null;
+let lyricLines = [];
+let lyricTimes = null;
+let activeLyricLine = -1;
+let lyricsUserScrollUntil = 0;
+
+function showLyrics(title) {
+  lyricsShownTitle = title;
+  lyricsTitle.textContent = title.toLowerCase();
+  lyricsText.replaceChildren();
+  lyricLines = [];
+  activeLyricLine = -1;
+
+  const words = (LYRICS[title] || "").trim();
+  if (!words) {
+    lyricsText.textContent = "lyrics coming soon";
+  } else {
+    // One paragraph per verse, one span per line.
+    words.split(/\n\s*\n/).forEach((verse) => {
+      const paragraph = document.createElement("p");
+      verse.split("\n").forEach((text) => {
+        const line = document.createElement("span");
+        line.className = "lyric-line";
+        line.textContent = text;
+        line.dataset.index = lyricLines.length;
+        lyricLines.push(line);
+        paragraph.appendChild(line);
+      });
+      lyricsText.appendChild(paragraph);
+    });
+  }
+
+  const times = LYRIC_TIMINGS[title];
+  lyricTimes = times && times.length === lyricLines.length ? times : null;
+  lyricsText.classList.toggle("has-timings", Boolean(lyricTimes));
+
+  lyricsText.scrollTop = 0;
+  updateLyricHighlight();
+}
+
+// Which line is being sung right now, or -1 between lines.
+function currentLyricLine(time) {
+  let index = -1;
+  for (let i = 0; i < lyricTimes.length; i++) {
+    if (time >= lyricTimes[i][0]) index = i;
+    else break;
+  }
+  if (index === -1) return -1;
+  const next = lyricTimes[index + 1];
+  // Stay lit until the next line, but go dark in long instrumental gaps.
+  const until = Math.min(next ? next[0] : Infinity, lyricTimes[index][1] + 1.5);
+  return time < until ? index : -1;
+}
+
+function updateLyricHighlight() {
+  const following =
+    lyricTimes &&
+    activeTrack &&
+    activeTrack.dataset.title === lyricsShownTitle &&
+    audioPlayer.currentTime > 0;
+  lyricsText.classList.toggle("is-following", Boolean(following));
+
+  const index = following ? currentLyricLine(audioPlayer.currentTime) : -1;
+  if (index === activeLyricLine) return;
+  if (lyricLines[activeLyricLine]) lyricLines[activeLyricLine].classList.remove("is-active");
+  activeLyricLine = index;
+  const line = lyricLines[index];
+  if (!line) return;
+  line.classList.add("is-active");
+
+  // Keep the sung line in the middle, unless someone is scrolling by hand.
+  if (performance.now() > lyricsUserScrollUntil) {
+    const target = line.offsetTop - lyricsText.clientHeight / 2 + line.offsetHeight / 2;
+    lyricsText.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+  }
+}
+
+function lyricsLoop() {
+  if (!lyricsWindow.hidden && !lyricsText.hidden) updateLyricHighlight();
+  requestAnimationFrame(lyricsLoop);
+}
+requestAnimationFrame(lyricsLoop);
+
+["wheel", "touchmove", "pointerdown"].forEach((type) => {
+  lyricsText.addEventListener(type, () => {
+    lyricsUserScrollUntil = performance.now() + 4000;
+  }, { passive: true });
+});
+
+// Click a line to jump the song there (starts the song if needed).
+lyricsText.addEventListener("click", (event) => {
+  const line = event.target.closest(".lyric-line");
+  if (!line || !lyricTimes) return;
+  const start = lyricTimes[Number(line.dataset.index)][0];
+  const track = tracks.find((t) => t.dataset.title === lyricsShownTitle);
+  if (!track) return;
+  lyricsUserScrollUntil = 0;
+
+  const jump = () => { audioPlayer.currentTime = Math.max(0, start - 0.3); };
+  if (activeTrack === track) {
+    jump();
+    if (audioPlayer.paused) playTrack(track, { animate: false });
+  } else {
+    playTrack(track);
+    if (audioPlayer.readyState >= 1) jump();
+    else audioPlayer.addEventListener("loadedmetadata", jump, { once: true });
+  }
+});
+
+// A small lyrics button next to each song opens that song's lyrics.
+// Pressing it again for the song already shown closes the window.
+tracks.forEach((track) => {
+  const row = document.createElement("div");
+  row.className = "track-row";
+  track.replaceWith(row);
+  row.appendChild(track);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "track-lyrics";
+  button.setAttribute("aria-label", `Lyrics for ${track.dataset.title}`);
+  button.title = "lyrics";
+  button.addEventListener("click", () => {
+    const title = track.dataset.title;
+    if (!lyricsWindow.hidden && lyricsShownTitle === title) {
+      closePopup(lyricsWindow, lyricsWindowFrame);
+      return;
+    }
+    showLyrics(title);
+    openPopup(lyricsWindow);
+  });
+  row.appendChild(button);
+});
+
+lyricsWindowClose.addEventListener("click", () => {
+  closePopup(lyricsWindow, lyricsWindowFrame);
+});
+
 artPlayerClose.addEventListener("click", () => {
   audioPlayer.pause();
   audioPlayer.currentTime = 0;
   resetTrackButtons();
   activeTrack = null;
+  setSongLink(null);
   setArtPlayerPlaying(false);
   updateArtPlayerSeek();
   closePopup(artPlayer, artPlayerFrame);
 });
+
+// ---------- Song links: shoogymusic.com/#honeybees ----------
+// The address updates while a song plays, so it can be copied and shared.
+// Opening a song link gets that song ready in the player (browsers don't
+// allow sound to start before the visitor clicks).
+function songSlug(track) {
+  return track.dataset.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function setSongLink(track) {
+  const url = track ? `#${songSlug(track)}` : location.pathname + location.search;
+  history.replaceState(null, "", url);
+}
+
+function openSongLink() {
+  const slug = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+  const track = slug && tracks.find((t) => songSlug(t) === slug);
+  if (!track) return;
+
+  activeTrack = track;
+  audioPlayer.preload = "auto";
+  audioPlayer.src = track.dataset.src;
+  showArtPlayer(track.dataset.title);
+  updateMediaSession(track.dataset.title);
+
+  const row = track.closest(".track-row") || track;
+  row.scrollIntoView({ block: "center" });
+  row.classList.add("is-linked");
+  row.addEventListener("animationend", () => row.classList.remove("is-linked"));
+}
+
+
+// ---------- Keep the song rows and player in step with the audio ----------
+// Covers pausing from outside the page: headphones, lock screen, car.
+audioPlayer.addEventListener("pause", () => {
+  if (!activeTrack || audioPlayer.ended) return;
+  activeTrack.classList.remove("is-playing");
+  activeTrack.querySelector(".track-status").textContent = "play";
+  setArtPlayerPlaying(false);
+});
+
+audioPlayer.addEventListener("play", () => {
+  if (!activeTrack) return;
+  activeTrack.classList.add("is-playing");
+  activeTrack.querySelector(".track-status").textContent = "pause";
+  setArtPlayerPlaying(true);
+});
+
+// ---------- Lock screen, headphone and car controls ----------
+const ALBUM_ART = [
+  { src: "images/cover-512.png", sizes: "512x512", type: "image/png" },
+  { src: "images/cover-192.png", sizes: "192x192", type: "image/png" },
+];
+
+function updateMediaSession(title) {
+  if (!("mediaSession" in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title,
+    artist: "Shoogy",
+    album: "The Dream Is Over",
+    artwork: ALBUM_ART,
+  });
+}
+
+function playNeighbour(step) {
+  const index = activeTrack ? tracks.indexOf(activeTrack) : -1;
+  playTrack(tracks[(index + step + tracks.length) % tracks.length]);
+}
+
+function updatePositionState() {
+  if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+  if (!Number.isFinite(audioPlayer.duration)) return;
+  try {
+    navigator.mediaSession.setPositionState({
+      duration: audioPlayer.duration,
+      position: Math.min(audioPlayer.currentTime, audioPlayer.duration),
+      playbackRate: audioPlayer.playbackRate,
+    });
+  } catch (error) {
+    // Some browsers reject a position while the song is still loading.
+  }
+}
+
+if ("mediaSession" in navigator) {
+  const handlers = {
+    play: () => { if (activeTrack && audioPlayer.paused) playTrack(activeTrack, { animate: false }); },
+    pause: () => { if (activeTrack && !audioPlayer.paused) playTrack(activeTrack, { animate: false }); },
+    nexttrack: () => playNeighbour(1),
+    // Like most players: go back to the start first, then to the song before.
+    previoustrack: () => {
+      if (activeTrack && audioPlayer.currentTime > 3) audioPlayer.currentTime = 0;
+      else playNeighbour(-1);
+    },
+    seekto: (details) => {
+      if (Number.isFinite(details.seekTime)) audioPlayer.currentTime = details.seekTime;
+      updatePositionState();
+    },
+  };
+  Object.entries(handlers).forEach(([action, handler]) => {
+    try {
+      navigator.mediaSession.setActionHandler(action, handler);
+    } catch (error) {
+      // This browser doesn't offer that button.
+    }
+  });
+
+  audioPlayer.addEventListener("play", () => { navigator.mediaSession.playbackState = "playing"; });
+  audioPlayer.addEventListener("pause", () => { navigator.mediaSession.playbackState = "paused"; });
+  audioPlayer.addEventListener("loadedmetadata", updatePositionState);
+  audioPlayer.addEventListener("seeked", updatePositionState);
+  audioPlayer.addEventListener("play", updatePositionState);
+}
+
+// Last, once everything above is set up: open a shared song link.
+openSongLink();

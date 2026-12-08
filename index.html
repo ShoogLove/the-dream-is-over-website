@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0718bb">
   <title>The Dream Is Over — Shoogy</title>
+  <meta name="description" content="The Dream Is Over, the new album by Shoogy. Listen to all 11 songs.">
+
+  <!-- Link preview card (WhatsApp, Instagram, iMessage, Facebook, X...) -->
+  <meta property="og:type" content="music.album">
+  <meta property="og:site_name" content="Shoogy">
+  <meta property="og:title" content="The Dream Is Over — Shoogy">
+  <meta property="og:description" content="The new album by Shoogy. Listen to all 11 songs.">
+  <meta property="og:url" content="https://shoogymusic.com/">
+  <meta property="og:image" content="https://shoogymusic.com/images/share-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Dream Is Over: a hand lifting a cloche to reveal a head on a platter">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" type="image/png" href="images/cover-192.png">
+  <link rel="apple-touch-icon" href="images/cover-192.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,6 +44,7 @@
         data-src="audio/web/01%20Wishful%20Thinking%20%28Master%29.m4a">
         <span class="track-number">01</span>
         <span class="track-title">wishful thinking</span>
+        <span class="track-time">2:57</span>
         <span class="track-status">play</span>
       </button>
 
@@ -36,6 +53,7 @@
         data-src="audio/web/02%20Salty%20%28Master%29.m4a">
         <span class="track-number">02</span>
         <span class="track-title">salty</span>
+        <span class="track-time">3:17</span>
         <span class="track-status">play</span>
       </button>
 
@@ -45,6 +63,7 @@
         data-open-image="images/cloche-open-sunglasses.png">
         <span class="track-number">03</span>
         <span class="track-title">epiphany</span>
+        <span class="track-time">2:48</span>
         <span class="track-status">play</span>
       </button>
 
@@ -53,6 +72,7 @@
         data-src="audio/web/04%20The%20Dream%20is%20Over%20%28Master%29.m4a">
         <span class="track-number">04</span>
         <span class="track-title">the dream is over</span>
+        <span class="track-time">3:14</span>
         <span class="track-status">play</span>
       </button>
 
@@ -62,6 +82,7 @@
         data-open-image="images/cloche-open-smiling.png">
         <span class="track-number">05</span>
         <span class="track-title">honeybees</span>
+        <span class="track-time">3:40</span>
         <span class="track-status">play</span>
       </button>
 
@@ -70,6 +91,7 @@
         data-src="audio/web/06%20Temporary%20Beauty%20%28Master%29.m4a">
         <span class="track-number">06</span>
         <span class="track-title">temporary beauty</span>
+        <span class="track-time">3:03</span>
         <span class="track-status">play</span>
       </button>
 
@@ -79,6 +101,7 @@
         data-open-image="images/cloche-open-sunglasses.png">
         <span class="track-number">07</span>
         <span class="track-title">love will fall in me</span>
+        <span class="track-time">3:37</span>
         <span class="track-status">play</span>
       </button>
 
@@ -87,6 +110,7 @@
         data-src="audio/web/08%20Crumbs%20on%20the%20Floor%20%28Master%29.m4a">
         <span class="track-number">08</span>
         <span class="track-title">crumbs on the floor</span>
+        <span class="track-time">3:26</span>
         <span class="track-status">play</span>
       </button>
 
@@ -95,6 +119,7 @@
         data-src="audio/web/09%20HellVen%20%28Master%29.m4a">
         <span class="track-number">09</span>
         <span class="track-title">hellven</span>
+        <span class="track-time">2:37</span>
         <span class="track-status">play</span>
       </button>
 
@@ -103,6 +128,7 @@
         data-src="audio/web/10%20Over%20Your%20Shoulder%20%28Master%29.m4a">
         <span class="track-number">10</span>
         <span class="track-title">over your shoulder</span>
+        <span class="track-time">2:59</span>
         <span class="track-status">play</span>
       </button>
 
@@ -111,6 +137,7 @@
         data-src="audio/web/11%20Limited%20Time%20%28Master%29.m4a">
         <span class="track-number">11</span>
         <span class="track-title">limited time</span>
+        <span class="track-time">2:00</span>
         <span class="track-status">play</span>
       </button>
     </section>
@@ -120,11 +147,6 @@
     </p>
 
     <nav class="site-menu" aria-label="Album information">
-      <button type="button" data-panel="lyrics">
-        <img src="images/icon-lyrics.svg" alt="" draggable="false">
-        <span>lyrics</span>
-      </button>
-
       <button type="button" id="credits-button">
         <img src="images/icon-credits.svg" alt="" draggable="false">
         <span>credits</span>
@@ -136,19 +158,13 @@
       </a>
 
       <!-- Snake game hidden for now. To bring it back, remove these comment marks
-           and change grid-template-columns in .site-menu (style.css) back to repeat(4, 1fr).
+           and change grid-template-columns in .site-menu (style.css) to repeat(3, 1fr).
       <a href="snake-game.html" target="_blank" rel="noopener" id="game-button">
         <img src="images/icon-game.svg" alt="" draggable="false">
         <span>shoogsnake</span>
       </a>
       -->
     </nav>
-
-    <section class="info-panel" id="lyrics" hidden>
-      <button class="close-panel" type="button">close</button>
-      <h2>lyrics</h2>
-      <p id="lyrics-content">Select a song first.</p>
-    </section>
 
     <audio id="audio-player" preload="metadata"></audio>
 
@@ -253,6 +269,22 @@
     </div>
   </div>
 
+  <div class="credits-window lyrics-window" id="lyrics-window" hidden>
+    <div class="credits-window-frame">
+      <button
+        class="credits-window-close"
+        id="lyrics-window-close"
+        type="button"
+        aria-label="Close lyrics"
+      >×</button>
+
+      <h2 class="lyrics-title" id="lyrics-title">lyrics</h2>
+
+      <!-- One song's lyrics; the words come from lyrics.js -->
+      <div class="lyrics-text" id="lyrics-text"></div>
+    </div>
+  </div>
+
   <div class="mystery-window" id="mystery-window" hidden>
     <div class="mystery-window-frame">
       <button
@@ -266,6 +298,8 @@
     </div>
   </div>
 
+  <script src="lyrics.js"></script>
+  <script src="lyrics-timing.js"></script>
   <script src="script.js"></script>
   <script src="head-turn.js"></script>
   <script type="module" src="listeners.js"></script>

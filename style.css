@@ -127,9 +127,65 @@ h1 {
   border-top: 1px dotted var(--foreground);
 }
 
+.track-row {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px dotted var(--foreground);
+}
+
+.track-row:hover,
+.track-row:focus-within,
+.track-row:has(.track.is-playing) {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.track-row .track {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+  color: inherit; /* follow the row, so the text flips when any part is hovered */
+}
+
+.track-row .track:hover,
+.track-row .track:focus-visible,
+.track-row .track.is-playing {
+  background: transparent;
+  color: inherit;
+}
+
+/* Small lyrics button at the end of each song row. The icon is a mask,
+   so it takes the text colour and flips with the row's highlight. */
+.track-lyrics {
+  flex: none;
+  width: 40px;
+  padding: 0;
+  border: 0;
+  cursor: inherit;
+  background: transparent;
+  color: inherit;
+}
+
+.track-lyrics::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0 auto;
+  background-color: currentColor;
+  -webkit-mask: url("images/icon-lyrics.svg") center / contain no-repeat;
+  mask: url("images/icon-lyrics.svg") center / contain no-repeat;
+  transition: transform 0.15s ease;
+}
+
+.track-lyrics:hover::before,
+.track-lyrics:focus-visible::before {
+  transform: scale(1.2);
+}
+
 .track {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, max-content) 1fr auto; /* time sits right after the name */
   gap: 10px;
   align-items: center;
   width: 100%;
@@ -156,7 +212,36 @@ h1 {
 }
 
 .track-status {
+  display: inline-block;
   text-transform: uppercase;
+  transition: transform 0.15s ease;
+}
+
+/* PLAY grows a little on hover and does the player's bump when clicked. */
+.track:hover .track-status,
+.track:focus-visible .track-status {
+  transform: scale(1.12);
+}
+
+.track .track-status.is-bumped {
+  transform: scale(0.85) rotate(15deg);
+}
+
+.track-time {
+  justify-self: start;
+  opacity: 0.6;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A shared song link (#song-name) briefly flashes its row. */
+.track-row.is-linked {
+  animation: linked-flash 1.6s ease-out 2;
+}
+
+@keyframes linked-flash {
+  0%, 100% { background: transparent; }
+  30% { background: rgba(255, 255, 255, 0.25); }
 }
 
 .listeners {
@@ -170,7 +255,7 @@ h1 {
 
 .site-menu {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
   margin-top: 28px;
 }
@@ -203,25 +288,8 @@ h1 {
   outline-offset: 4px;
 }
 
-.info-panel {
-  margin-top: 24px;
-  padding: 16px;
-  border: 1px solid var(--foreground);
-}
 
-.info-panel h2 {
-  margin: 0 0 16px;
-  font-size: 20px;
-  font-weight: normal;
-}
 
-.close-panel {
-  float: right;
-  border: 1px solid var(--foreground);
-  cursor: inherit;
-  background: transparent;
-  color: var(--foreground);
-}
 
 footer {
   margin-top: 38px;
@@ -612,5 +680,87 @@ footer {
 
   .cello-window {
     top: 72%;
+  }
+}
+
+/* Lyrics window: same frame as the credits windows, centered and taller. */
+.lyrics-window {
+  left: 50%;
+  width: min(380px, calc(100vw - 32px));
+}
+
+.lyrics-title {
+  margin: 0 30px 12px;
+  font-size: 18px;
+  font-weight: normal;
+  text-align: center;
+  text-transform: lowercase;
+}
+
+
+.lyrics-text {
+  position: relative;
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  padding-right: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.lyrics-text p {
+  margin: 0 0 1.2em;
+}
+
+.lyrics-text p:last-child {
+  margin-bottom: 0;
+}
+
+.lyric-line {
+  display: block;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+/* While the shown song plays: dim every line except the one being sung. */
+.lyrics-text.is-following .lyric-line {
+  opacity: 0.4;
+}
+
+.lyrics-text.is-following .lyric-line.is-active {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+@media (hover: hover) {
+  .lyrics-text.has-timings .lyric-line:hover {
+    text-decoration: underline;
+    text-decoration-style: dotted;
+  }
+}
+
+
+@media (max-width: 720px) {
+  .lyrics-window {
+    top: 50%;
+    width: calc(100vw - 32px);
+  }
+
+  .lyrics-text {
+    max-height: 65vh;
+  }
+}
+
+/* Narrow phones: tighter song rows so the full song names fit. */
+@media (max-width: 480px) {
+  .track {
+    grid-template-columns: 24px minmax(0, max-content) 1fr auto;
+    gap: 8px;
+    padding-inline: 4px;
+  }
+
+  .track-lyrics {
+    width: 32px;
   }
 }
