@@ -25,6 +25,15 @@ const creditsWindowClose = document.querySelector("#credits-window-close");
 const celloWindow = document.querySelector("#cello-window");
 const celloWindowFrame = celloWindow.querySelector(".credits-window-frame");
 const celloWindowClose = document.querySelector("#cello-window-close");
+const bioButton = document.querySelector("#bio-button");
+const bioWindow = document.querySelector("#bio-window");
+const bioWindowFrame = bioWindow.querySelector(".credits-window-frame");
+const contactButton = document.querySelector("#contact-button");
+const contactWindow = document.querySelector("#contact-window");
+const contactWindowFrame = contactWindow.querySelector(".credits-window-frame");
+const contactWindowClose = document.querySelector("#contact-window-close");
+const contactEmail = document.querySelector("#contact-email");
+const contactCopy = document.querySelector("#contact-copy");
 const lyricsWindow = document.querySelector("#lyrics-window");
 const lyricsWindowFrame = lyricsWindow.querySelector(".credits-window-frame");
 const lyricsWindowClose = document.querySelector("#lyrics-window-close");
@@ -375,6 +384,8 @@ makeDraggable(artPlayer, artPlayerFrame, ".art-player-btn, .art-player-seek, .ar
 makeDraggable(creditsWindow, creditsWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(celloWindow, celloWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(lyricsWindow, lyricsWindowFrame, "button, .lyrics-text");
+makeDraggable(contactWindow, contactWindowFrame, "button, a");
+makeDraggable(bioWindow, bioWindowFrame, "button");
 
 mysteryMark.addEventListener("pointerdown", (event) => {
   const startRect = mysteryMark.getBoundingClientRect();
@@ -585,6 +596,52 @@ lyricsWindowClose.addEventListener("click", () => {
   closePopup(lyricsWindow, lyricsWindowFrame);
 });
 
+// ---------- Bio window: short bio, with the way into "more about shoogy" ----------
+bioButton.addEventListener("click", () => {
+  if (bioWindow.hidden) openPopup(bioWindow);
+  else closePopup(bioWindow, bioWindowFrame);
+});
+
+document.querySelector("#bio-window-close").addEventListener("click", () => {
+  closePopup(bioWindow, bioWindowFrame);
+});
+
+document.querySelector("#bio-press").addEventListener("click", () => {
+  closePopup(bioWindow, bioWindowFrame);
+  location.hash = "about";
+});
+
+// ---------- Contact window ----------
+const emailAddress = `${contactEmail.dataset.user}@${contactEmail.dataset.domain}`;
+contactEmail.textContent = emailAddress;
+document.querySelector("#contact-write").href =
+  `mailto:${emailAddress}?subject=${encodeURIComponent("The Dream Is Over")}`;
+
+contactButton.addEventListener("click", () => {
+  if (contactWindow.hidden) openPopup(contactWindow);
+  else closePopup(contactWindow, contactWindowFrame);
+});
+
+contactWindowClose.addEventListener("click", () => {
+  closePopup(contactWindow, contactWindowFrame);
+});
+
+contactCopy.addEventListener("click", async () => {
+  bumpButton(contactCopy);
+  try {
+    await navigator.clipboard.writeText(emailAddress);
+    contactCopy.textContent = "copied ✓";
+  } catch (error) {
+    // No clipboard access: select the address so it can be copied by hand.
+    const range = document.createRange();
+    range.selectNodeContents(contactEmail);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    contactCopy.textContent = "selected";
+  }
+  setTimeout(() => { contactCopy.textContent = "copy"; }, 2000);
+});
+
 artPlayerClose.addEventListener("click", () => {
   audioPlayer.pause();
   audioPlayer.currentTime = 0;
@@ -612,8 +669,11 @@ function setSongLink(track) {
 function openSongLink() {
   const slug = decodeURIComponent(location.hash.slice(1)).toLowerCase();
   const track = slug && tracks.find((t) => songSlug(t) === slug);
-  if (!track) return;
+  if (!track || track === activeTrack) return;
 
+  audioPlayer.pause();
+  resetTrackButtons();
+  setArtPlayerPlaying(false);
   activeTrack = track;
   audioPlayer.preload = "auto";
   audioPlayer.src = track.dataset.src;
@@ -707,6 +767,43 @@ if ("mediaSession" in navigator) {
   audioPlayer.addEventListener("seeked", updatePositionState);
   audioPlayer.addEventListener("play", updatePositionState);
 }
+
+// ---------- "More about shoogy" page: shoogymusic.com/#about ----------
+// (#press also still works, for links already sent out.)
+const ABOUT_LINKS = ["#about", "#press"];
+const pressRoom = document.querySelector("#press-room");
+
+function openPressRoom() {
+  pressRoom.hidden = false;
+  pressRoom.scrollTop = 0;
+  document.body.classList.add("press-open");
+  requestAnimationFrame(() => pressRoom.classList.add("is-visible"));
+}
+
+function closePressRoom() {
+  if (pressRoom.hidden) return;
+  pressRoom.classList.remove("is-visible");
+  document.body.classList.remove("press-open");
+  setTimeout(() => { pressRoom.hidden = true; }, 300);
+  if (ABOUT_LINKS.includes(location.hash.toLowerCase())) setSongLink(activeTrack);
+}
+
+function checkPressLink() {
+  if (ABOUT_LINKS.includes(location.hash.toLowerCase())) {
+    openPressRoom();
+  } else {
+    closePressRoom();
+    openSongLink(); // e.g. a song name clicked in the press room
+  }
+}
+
+window.addEventListener("hashchange", checkPressLink);
+document.querySelector("#press-close").addEventListener("click", closePressRoom);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closePressRoom();
+});
+
+checkPressLink();
 
 // Last, once everything above is set up: open a shared song link.
 openSongLink();

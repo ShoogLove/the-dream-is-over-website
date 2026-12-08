@@ -147,18 +147,23 @@
     </p>
 
     <nav class="site-menu" aria-label="Album information">
+      <button type="button" id="bio-button">
+        <img src="images/icon-bio.svg" alt="" draggable="false">
+        <span>bio</span>
+      </button>
+
       <button type="button" id="credits-button">
         <img src="images/icon-credits.svg" alt="" draggable="false">
         <span>credits</span>
       </button>
 
-      <a href="https://www.instagram.com/shoogy_green/" target="_blank" rel="noopener">
+      <button type="button" id="contact-button">
         <img src="images/icon-contact.svg" alt="" draggable="false">
         <span>contact</span>
-      </a>
+      </button>
 
       <!-- Snake game hidden for now. To bring it back, remove these comment marks
-           and change grid-template-columns in .site-menu (style.css) to repeat(3, 1fr).
+           and change grid-template-columns in .site-menu (style.css) to repeat(4, 1fr).
       <a href="snake-game.html" target="_blank" rel="noopener" id="game-button">
         <img src="images/icon-game.svg" alt="" draggable="false">
         <span>shoogsnake</span>
@@ -240,7 +245,7 @@
       ></div>
 
       <div class="credits-window-body">
-        <p>Written and performed by Shoogy</p>
+        <p>Written, played, produced &amp; mixed by Shoogy</p>
       </div>
     </div>
   </div>
@@ -284,6 +289,88 @@
       <div class="lyrics-text" id="lyrics-text"></div>
     </div>
   </div>
+
+  <div class="credits-window bio-window" id="bio-window" hidden>
+    <div class="credits-window-frame">
+      <button
+        class="credits-window-close"
+        id="bio-window-close"
+        type="button"
+        aria-label="Close bio"
+      >×</button>
+
+      <h2 class="contact-title">bio</h2>
+      <p class="bio-lead">shoogy writes about the fine line between despair and hope.</p>
+      <p class="bio-text"><em>the dream is over</em> is his debut solo album: 11 songs that are surreal, witty and heavy all at once, from aliens made of salt to apocalyptic love songs.</p>
+      <button class="contact-btn bio-press" id="bio-press" type="button">more about shoogy →</button>
+    </div>
+  </div>
+
+  <div class="credits-window contact-window" id="contact-window" hidden>
+    <div class="credits-window-frame">
+      <button
+        class="credits-window-close"
+        id="contact-window-close"
+        type="button"
+        aria-label="Close contact"
+      >×</button>
+
+      <h2 class="contact-title">contact</h2>
+      <p class="contact-intro">let's talk before i get famous.</p>
+
+      <div class="contact-section">
+        <p class="contact-label">email</p>
+        <!-- The address is put together by script.js so spam bots can't read it here. -->
+        <p class="contact-value" id="contact-email" data-user="shoogymusic" data-domain="gmail.com"></p>
+        <div class="contact-actions">
+          <a class="contact-btn" id="contact-write" href="#">write an email</a>
+          <button class="contact-btn" id="contact-copy" type="button">copy</button>
+        </div>
+      </div>
+
+      <div class="contact-section">
+        <p class="contact-label">instagram</p>
+        <a class="contact-value contact-link" href="https://www.instagram.com/shoogy_green/" target="_blank" rel="noopener">@shoogy_green ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- "More about shoogy" page (press info). Opens from the bio window or with shoogymusic.com/#about -->
+  <section class="press-room" id="press-room" hidden aria-label="More about Shoogy">
+    <div class="press-inner">
+      <div class="press-top">
+        <span class="press-tag">more about shoogy</span>
+        <button class="press-close" id="press-close" type="button" aria-label="Close more about shoogy">×</button>
+      </div>
+
+      <img class="press-photo" src="images/press/shoogy-press-photo.jpg" alt="Shoogy in a cap, standing in front of a brick wall" loading="lazy" draggable="false">
+
+      <h1 class="press-name">shoogy</h1>
+      <p class="press-lead">shoogy, yuval greenshpan, is a 32-year-old musician who writes about the fine line between despair and hope.</p>
+
+      <div class="press-section">
+        <h2>bio</h2>
+        <p>his debut solo album, <em>the dream is over</em>, features 11 songs in which he found a new voice of simplicity and emotion, with intimate, painful lyrics inspired by elliott smith, radiohead and air.</p>
+        <p>the music is surreal, witty and heavy all at once, from songs about aliens made of salt (<a href="#salty"><em>salty</em></a>) to apocalyptic love songs (<a href="#the-dream-is-over"><em>the dream is over</em></a>).</p>
+        <p>recorded between london studios and his home studio. shoogy played every instrument (except the ones he hasn't learned yet), and arranged, produced and mixed it himself.</p>
+      </div>
+
+      <div class="press-section">
+        <h2>credits</h2>
+        <ul class="press-list">
+          <li><span>written, played, arranged, produced &amp; mixed</span><span>shoogy</span></li>
+          <li><span>cello</span><span>amit kachman</span></li>
+          <li><span>mastered</span><span>roee berezowitz</span></li>
+        </ul>
+      </div>
+
+      <div class="press-section">
+        <h2>also by shoogy</h2>
+        <p><a href="https://open.spotify.com/track/49jowwOUml5zsofsT4SIDh" target="_blank" rel="noopener">tears of goodbye ↗</a>, single, featured in netflix's <em>bad boy</em></p>
+      </div>
+
+    </div>
+  </section>
 
   <div class="mystery-window" id="mystery-window" hidden>
     <div class="mystery-window-frame">

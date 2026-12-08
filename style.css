@@ -255,7 +255,7 @@ h1 {
 
 .site-menu {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   margin-top: 28px;
 }
@@ -720,6 +720,7 @@ footer {
 
 .lyric-line {
   display: block;
+  text-wrap: balance; /* a line that must wrap splits evenly, no lone last word */
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
@@ -744,17 +745,30 @@ footer {
 @media (max-width: 720px) {
   .lyrics-window {
     top: 50%;
-    width: calc(100vw - 32px);
+    width: calc(100vw - 20px);
+  }
+
+  .lyrics-window .credits-window-frame {
+    padding: 14px 10px;
   }
 
   .lyrics-text {
     max-height: 65vh;
+    padding-right: 0;
+    font-size: 12px;
+    letter-spacing: -0.03em;
+    line-height: 1.55;
+  }
+
+  .lyrics-text.is-following .lyric-line.is-active {
+    transform: scale(1.03);
   }
 }
 
 /* Narrow phones: tighter song rows so the full song names fit. */
 @media (max-width: 480px) {
   .track {
+    font-size: clamp(12px, 4.05vw, 16px); /* shrink a little on narrow phones so names fit */
     grid-template-columns: 24px minmax(0, max-content) 1fr auto;
     gap: 8px;
     padding-inline: 4px;
@@ -762,5 +776,284 @@ footer {
 
   .track-lyrics {
     width: 32px;
+  }
+}
+
+/* Contact window: centered, same frame as the credits windows. */
+.contact-window {
+  left: 50%;
+  width: min(320px, calc(100vw - 32px));
+}
+
+.contact-title {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: normal;
+  text-align: center;
+}
+
+.contact-intro {
+  margin: 10px 0 16px;
+  opacity: 0.65;
+  font-size: 11px;
+  text-align: center;
+}
+
+.contact-section {
+  padding: 12px 0;
+  border-top: 1px dotted var(--foreground);
+}
+
+.contact-section p {
+  margin: 0;
+}
+
+.contact-label {
+  margin-bottom: 4px !important;
+  opacity: 0.65;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.contact-value {
+  font-size: 15px;
+  word-break: break-all;
+}
+
+.contact-link {
+  display: inline-block;
+  color: var(--foreground);
+  text-decoration: none;
+  cursor: inherit;
+}
+
+.contact-link:hover,
+.contact-link:focus-visible {
+  text-decoration: underline;
+}
+
+.contact-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.contact-btn {
+  flex: 1;
+  padding: 7px 8px;
+  border: 1px solid var(--foreground);
+  cursor: inherit;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.contact-btn:hover,
+.contact-btn:focus-visible {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.contact-btn.is-bumped {
+  transform: scale(0.85) rotate(15deg);
+}
+
+/* ---------- Hidden press room (#press) ---------- */
+.press-room {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  background: var(--background);
+  color: var(--foreground);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  -webkit-overflow-scrolling: touch;
+}
+
+.press-room.is-visible {
+  opacity: 1;
+}
+
+body.press-open {
+  overflow: hidden;
+}
+
+.press-room a {
+  color: var(--foreground);
+  cursor: inherit;
+}
+
+.press-inner {
+  width: min(560px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 28px 0 72px;
+}
+
+.press-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  padding-bottom: 12px;
+  border-bottom: 1px dotted var(--foreground);
+}
+
+.press-tag {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.press-close {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--foreground);
+  cursor: inherit;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.press-close:hover,
+.press-close:focus-visible {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+/* One column: photo, name, then clearly separated sections. */
+.press-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 26px;
+  border: 1px solid var(--foreground);
+}
+
+.press-name {
+  margin: 0 0 8px;
+  font-size: 40px;
+  font-weight: normal;
+  line-height: 1;
+}
+
+.press-lead {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.press-section {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--foreground);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.press-section:last-child {
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--foreground);
+}
+
+.press-section h2 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: normal;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.press-section p {
+  margin: 0 0 12px;
+}
+
+.press-section p:last-child {
+  margin-bottom: 0;
+}
+
+.press-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.press-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+}
+
+.press-list li > span:first-child {
+  opacity: 0.7;
+}
+
+.press-list li > :last-child {
+  text-align: right;
+}
+
+@media (max-width: 480px) {
+  .press-name {
+    font-size: 32px;
+  }
+
+  .press-list li {
+    flex-direction: column;
+    gap: 0;
+    padding: 4px 0;
+  }
+
+  .press-list li > :last-child {
+    text-align: left;
+  }
+}
+
+/* Bio window: centered, same frame as the other windows. */
+.bio-window {
+  left: 50%;
+  width: min(340px, calc(100vw - 32px));
+}
+
+.bio-lead {
+  margin: 12px 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.bio-text {
+  margin: 0 0 16px;
+  opacity: 0.85;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.bio-press {
+  display: block;
+  width: 100%;
+}
+
+/* Very small phones (like iPhone SE 1st gen): tighter rows so full names fit. */
+@media (max-width: 340px) {
+  .track {
+    grid-template-columns: 18px minmax(0, max-content) 1fr auto;
+    gap: 6px;
+    padding-inline: 2px;
+    letter-spacing: -0.03em;
+  }
+
+  .track-lyrics {
+    width: 26px;
   }
 }
