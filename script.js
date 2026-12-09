@@ -82,6 +82,13 @@ document.addEventListener("click", playCursorFold);
 
 // Click sound through the Web Audio API: the sound is loaded and decoded once,
 // so every click plays instantly (a new <audio> element per click lags, especially on Safari/iPhone).
+// iPhone: without this, short web sounds (the click, Fred's voice) are muted
+// when the silent switch is on, even though the songs still play. "playback"
+// makes them behave like music. (Safari 16.4+; other browsers ignore it.)
+if (navigator.audioSession) {
+  try { navigator.audioSession.type = "playback"; } catch (error) { /* not supported */ }
+}
+
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 const clickContext = AudioContextClass ? new AudioContextClass() : null;
 let clickBuffer = null;
@@ -116,22 +123,101 @@ function resetTrackButtons() {
   });
 }
 
-function animateCloche(openImage) {
+// closedFor: how long the lid stays down (slow for a new song, quick for a click).
+function animateCloche(openImage, closedFor = 700) {
+  lastHead = openImage;
   clearTimeout(animationTimer);
   illustration.src = "images/cloche-closed.png";
 
   animationTimer = setTimeout(() => {
     illustration.src = openImage;
-  }, 700);
+  }, closedFor);
 }
 
 const PSYCHEDELIC_CLICKS = 11;
 let headClicks = 0;
 
+// ---------- Clicking the cloche ----------
+// Every click: the head says "the dream is over" (the Mac's "Fred" voice,
+// recorded into audio/voice-the-dream-is-over.m4a so it sounds the same on
+// every device), and the lid lifts on a different face.
+const CLOCHE_HEADS = [
+  "images/cloche-open.png",
+  "images/cloche-open-smiling.png",
+  "images/cloche-open-sunglasses.png",
+];
+const VOICE_FILE = "audio/voice-the-dream-is-over.m4a";
+let lastHead = CLOCHE_HEADS[0];
+let voiceBuffer = null;
+let voiceSource = null;
+let volumeBeforeVoice = null; // music volume to return to after speaking
+
+if (clickContext) {
+  fetch(VOICE_FILE)
+    .then((response) => response.arrayBuffer())
+    .then((data) => new Promise((resolve, reject) => clickContext.decodeAudioData(data, resolve, reject)))
+    .then((buffer) => { voiceBuffer = buffer; })
+    .catch(() => {});
+}
+
+function revealNewHead() {
+  const others = CLOCHE_HEADS.filter((head) => head !== lastHead);
+  lastHead = others[Math.floor(Math.random() * others.length)];
+  animateCloche(lastHead, 150);
+}
+
+// Load every face and the closed lid up front, so swaps are instant.
+["images/cloche-closed.png", ...CLOCHE_HEADS].forEach((src) => { new Image().src = src; });
+
+function duckMusic() {
+  if (volumeBeforeVoice === null) volumeBeforeVoice = audioPlayer.volume;
+  audioPlayer.volume = Math.min(volumeBeforeVoice, 0.3);
+}
+
+function restoreMusicVolume() {
+  if (volumeBeforeVoice !== null) audioPlayer.volume = volumeBeforeVoice;
+  volumeBeforeVoice = null;
+}
+
+function speakLine() {
+  // A new click starts the line over.
+  if (voiceSource) {
+    voiceSource.onended = null;
+    try { voiceSource.stop(); } catch (error) { /* already finished */ }
+    voiceSource = null;
+  }
+  duckMusic();
+
+  if (clickContext && voiceBuffer) {
+    if (clickContext.state === "suspended") clickContext.resume();
+    const source = clickContext.createBufferSource();
+    source.buffer = voiceBuffer;
+    source.connect(clickContext.destination);
+    source.onended = () => {
+      if (voiceSource === source) voiceSource = null;
+      restoreMusicVolume();
+    };
+    source.start();
+    voiceSource = source;
+  } else {
+    // Fallback while the sound is still loading.
+    const voice = new Audio(VOICE_FILE);
+    voice.onended = voice.onerror = restoreMusicVolume;
+    voice.play().catch(restoreMusicVolume);
+  }
+}
+
+function clocheSurprise() {
+  speakLine();
+  revealNewHead();
+}
+
+
 albumImageButton.addEventListener("click", () => {
   albumImageButton.classList.remove("is-bumped");
   requestAnimationFrame(() => albumImageButton.classList.add("is-bumped"));
   setTimeout(() => albumImageButton.classList.remove("is-bumped"), 100);
+  clocheSurprise();
 
   if (document.documentElement.classList.contains("psychedelic")) {
     document.documentElement.classList.remove("psychedelic");
@@ -484,7 +570,13 @@ mysteryWindowClose.addEventListener("click", () => {
   closePopup(mysteryWindow, mysteryWindowFrame);
 });
 
+// Credits opens both credit windows; clicking it again closes them all.
 creditsButton.addEventListener("click", () => {
+  if (!creditsWindow.hidden || !celloWindow.hidden) {
+    if (!creditsWindow.hidden) closePopup(creditsWindow, creditsWindowFrame);
+    if (!celloWindow.hidden) closePopup(celloWindow, celloWindowFrame);
+    return;
+  }
   openPopup(creditsWindow);
   openPopup(celloWindow);
 });
