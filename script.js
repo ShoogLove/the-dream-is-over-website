@@ -196,6 +196,50 @@ function updateArtPlayerSeek() {
   artPlayerTime.textContent = `${formatTime(audioPlayer.currentTime)} / ${formatTime(audioPlayer.duration)}`;
 }
 
+// ---------- Seamless playback ----------
+// In the last 30 seconds of a song, the next song is downloaded in full and
+// kept in memory, so it starts instantly when this one ends.
+const PRELOAD_SECONDS = 30;
+const preloadedSongs = new Map(); // song file -> in-memory copy (blob: URL)
+const preloadingSongs = new Set();
+
+function setPlayerSource(source) {
+  audioPlayer.dataset.song = source;
+  audioPlayer.src = preloadedSongs.get(source) || source;
+}
+
+function preloadSong(source) {
+  if (!source || preloadedSongs.has(source) || preloadingSongs.has(source)) return;
+  preloadingSongs.add(source);
+  fetch(source)
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.blob();
+    })
+    .then((blob) => {
+      // Keep memory small: hold only the two most recent songs.
+      if (preloadedSongs.size >= 2) {
+        const [oldest] = preloadedSongs.keys();
+        if (oldest !== audioPlayer.dataset.song) {
+          URL.revokeObjectURL(preloadedSongs.get(oldest));
+          preloadedSongs.delete(oldest);
+        }
+      }
+      preloadedSongs.set(source, URL.createObjectURL(blob));
+    })
+    .catch(() => {
+      // No problem: the song will just stream normally.
+    })
+    .finally(() => preloadingSongs.delete(source));
+}
+
+audioPlayer.addEventListener("timeupdate", () => {
+  if (!activeTrack || !Number.isFinite(audioPlayer.duration)) return;
+  if (audioPlayer.duration - audioPlayer.currentTime > PRELOAD_SECONDS) return;
+  const next = tracks[(tracks.indexOf(activeTrack) + 1) % tracks.length];
+  preloadSong(next.dataset.src);
+});
+
 async function playTrack(track, { animate = true } = {}) {
   const source = track.dataset.src;
   const title = track.dataset.title;
@@ -226,8 +270,8 @@ async function playTrack(track, { animate = true } = {}) {
   setSongLink(track);
   updateMediaSession(title);
 
-  if (audioPlayer.getAttribute("src") !== source) {
-    audioPlayer.src = source;
+  if (audioPlayer.dataset.song !== source) {
+    setPlayerSource(source);
   }
 
   try {
@@ -245,9 +289,9 @@ async function playTrack(track, { animate = true } = {}) {
 // points at or touches, so it's already loading by the time the click lands.
 function warmTrack(track) {
   const source = track.dataset.src;
-  if (!source || audioPlayer.getAttribute("src")) return;
+  if (!source || audioPlayer.dataset.song) return;
   audioPlayer.preload = "auto";
-  audioPlayer.src = source;
+  setPlayerSource(source);
 }
 
 tracks.forEach((track) => {
@@ -676,7 +720,7 @@ function openSongLink() {
   setArtPlayerPlaying(false);
   activeTrack = track;
   audioPlayer.preload = "auto";
-  audioPlayer.src = track.dataset.src;
+  setPlayerSource(track.dataset.src);
   showArtPlayer(track.dataset.title);
   updateMediaSession(track.dataset.title);
 
