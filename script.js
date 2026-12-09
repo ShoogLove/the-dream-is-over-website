@@ -897,16 +897,16 @@ audioPlayer.addEventListener("play", () => {
 
 // ---------- Lock screen, headphone and car controls ----------
 const ALBUM_ART = [
-  { src: "images/cover-512.png?v=2", sizes: "512x512", type: "image/png" },
-  { src: "images/cover-192.png?v=2", sizes: "192x192", type: "image/png" },
+  { src: "images/cover-512.png?v=3", sizes: "512x512", type: "image/png" },
+  { src: "images/cover-192.png?v=3", sizes: "192x192", type: "image/png" },
 ];
 
 function updateMediaSession(title) {
   if (!("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title,
-    artist: "Shoogy",
-    album: "The Dream Is Over",
+    title: title.toLowerCase(),
+    artist: "shoogy",
+    album: "the dream is over",
     artwork: ALBUM_ART,
   });
 }
