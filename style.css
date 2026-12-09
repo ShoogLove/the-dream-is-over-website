@@ -115,12 +115,27 @@ h1 {
   transform: scale(0.94);
 }
 
+/* Hover hint: no movement, just a soft glow around the drawing that fades
+   in while hovered and out when the mouse leaves. */
+/* Same filter functions at rest and on hover, so every browser can fade
+   smoothly between them instead of jumping. */
+.album-image img {
+  filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0)) brightness(1);
+}
+
+@media (hover: hover) {
+  .album-image:hover img,
+  .album-image:focus-visible img {
+    filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.36)) brightness(1.045);
+  }
+}
+
 .album-image img {
   display: block;
   width: 100%;
   height: auto;
   image-rendering: pixelated;
-  transition: transform 0.1s ease-out;
+  transition: transform 0.1s ease-out, filter 0.3s ease-out;
 }
 
 .playlist {
@@ -544,6 +559,40 @@ footer {
   transform: rotate(0deg);
 }
 
+.mystery-mark {
+  z-index: 30;
+}
+
+.mystery-mark[hidden] {
+  display: none;
+}
+
+/* Thrown out of the cloche in a straight line. */
+.mystery-mark.is-popping {
+  animation: mark-pop 0.6s cubic-bezier(0.15, 0.6, 0.3, 1) both;
+}
+
+@keyframes mark-pop {
+  /* Straight line from the dish to where it lands, spinning on the way. */
+  0% {
+    opacity: 0;
+    transform: translate(var(--from-x), var(--from-y)) scale(0.2) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(-374deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mystery-mark.is-popping {
+    animation: none;
+  }
+}
+
 .mystery-window {
   position: fixed;
   left: 50%;
@@ -784,6 +833,7 @@ footer {
   left: 50%;
   width: min(320px, calc(100vw - 32px));
 }
+
 
 .contact-title {
   margin: 0 0 2px;

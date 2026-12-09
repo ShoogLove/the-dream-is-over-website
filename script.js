@@ -134,30 +134,41 @@ function animateCloche(openImage, closedFor = 700) {
   }, closedFor);
 }
 
+// Used by the psychedelic mode (switched off below, in the cloche click).
 const PSYCHEDELIC_CLICKS = 11;
 let headClicks = 0;
 
 // ---------- Clicking the cloche ----------
 // Every click: the head says "the dream is over" (the Mac's "Fred" voice,
-// recorded into audio/voice-the-dream-is-over.m4a so it sounds the same on
-// every device), and the lid lifts on a different face.
+// recorded into sound files so it sounds the same on every device), and the
+// lid lifts on a different face. Clicks alternate between two takes: the
+// original, and one with a dramatic pause ("the dream ... is over").
 const CLOCHE_HEADS = [
   "images/cloche-open.png",
   "images/cloche-open-smiling.png",
   "images/cloche-open-sunglasses.png",
 ];
-const VOICE_FILE = "audio/voice-the-dream-is-over.m4a";
+const VOICE_FILES = [
+  "audio/voice-the-dream-is-over.m4a",          // 0: original
+  "audio/voice-the-dream-is-over-pause.m4a",    // 1: dramatic pause
+  "audio/voice-the-dream-is-over-question.m4a", // 2: "the dream is over?" (question mark secret)
+];
+const CLOCHE_TAKES = 2;     // cloche clicks alternate between takes 0 and 1
+const QUESTION_TAKE = 2;
 let lastHead = CLOCHE_HEADS[0];
-let voiceBuffer = null;
+const voiceBuffers = [];
+let nextTake = 0;
 let voiceSource = null;
 let volumeBeforeVoice = null; // music volume to return to after speaking
 
 if (clickContext) {
-  fetch(VOICE_FILE)
-    .then((response) => response.arrayBuffer())
-    .then((data) => new Promise((resolve, reject) => clickContext.decodeAudioData(data, resolve, reject)))
-    .then((buffer) => { voiceBuffer = buffer; })
-    .catch(() => {});
+  VOICE_FILES.forEach((file, i) => {
+    fetch(file)
+      .then((response) => response.arrayBuffer())
+      .then((data) => new Promise((resolve, reject) => clickContext.decodeAudioData(data, resolve, reject)))
+      .then((buffer) => { voiceBuffers[i] = buffer; })
+      .catch(() => {});
+  });
 }
 
 function revealNewHead() {
@@ -179,7 +190,8 @@ function restoreMusicVolume() {
   volumeBeforeVoice = null;
 }
 
-function speakLine() {
+// take: which recording to play; without one, cloche clicks alternate.
+function speakLine(take = null) {
   // A new click starts the line over.
   if (voiceSource) {
     voiceSource.onended = null;
@@ -187,6 +199,12 @@ function speakLine() {
     voiceSource = null;
   }
   duckMusic();
+
+  if (take === null) {
+    take = nextTake;
+    nextTake = (nextTake + 1) % CLOCHE_TAKES;
+  }
+  const voiceBuffer = voiceBuffers[take];
 
   if (clickContext && voiceBuffer) {
     if (clickContext.state === "suspended") clickContext.resume();
@@ -201,15 +219,48 @@ function speakLine() {
     voiceSource = source;
   } else {
     // Fallback while the sound is still loading.
-    const voice = new Audio(VOICE_FILE);
+    const voice = new Audio(VOICE_FILES[take]);
     voice.onended = voice.onerror = restoreMusicVolume;
     voice.play().catch(restoreMusicVolume);
   }
 }
 
+// The question mark hides until the 3rd click, then pops out of the cloche.
+const CLICKS_TO_REVEAL_MARK = 3;
+let clocheClicks = 0;
+
+function popOutMysteryMark() {
+  const cloche = albumImageButton.getBoundingClientRect();
+  mysteryMark.hidden = false;
+  mysteryMark.style.position = "absolute";
+  mysteryMark.style.margin = "0";
+  mysteryMark.style.right = "auto";
+  mysteryMark.style.bottom = "auto";
+
+  // Thrown out past the right edge of the drawing (kept on screen on phones);
+  // it starts from the middle of the dish.
+  const markWidth = mysteryMark.offsetWidth;
+  const maxLeft = document.documentElement.clientWidth - markWidth - 12;
+  const landLeft = Math.min(cloche.right + 60, maxLeft) + window.scrollX;
+  const landTop = cloche.top + cloche.height * 0.45 + window.scrollY;
+  const fromX = cloche.left + cloche.width / 2 - markWidth / 2 + window.scrollX - landLeft;
+  const fromY = cloche.top + cloche.height * 0.5 + window.scrollY - landTop;
+
+  mysteryMark.style.left = `${landLeft}px`;
+  mysteryMark.style.top = `${landTop}px`;
+  mysteryMark.style.setProperty("--from-x", `${fromX}px`);
+  mysteryMark.style.setProperty("--from-y", `${fromY}px`);
+  mysteryMark.classList.add("is-popping");
+  mysteryMark.addEventListener("animationend", () => mysteryMark.classList.remove("is-popping"), { once: true });
+}
+
 function clocheSurprise() {
   speakLine();
   revealNewHead();
+  clocheClicks += 1;
+  if (clocheClicks === CLICKS_TO_REVEAL_MARK && mysteryMark.hidden) {
+    setTimeout(popOutMysteryMark, 200); // right as the lid lifts
+  }
 }
 
 
@@ -219,6 +270,9 @@ albumImageButton.addEventListener("click", () => {
   setTimeout(() => albumImageButton.classList.remove("is-bumped"), 100);
   clocheSurprise();
 
+  // Psychedelic mode after 11 clicks is switched off for now.
+  // To bring it back, remove the /* and */ around this block.
+  /*
   if (document.documentElement.classList.contains("psychedelic")) {
     document.documentElement.classList.remove("psychedelic");
     headClicks = 0;
@@ -231,6 +285,7 @@ albumImageButton.addEventListener("click", () => {
     document.documentElement.classList.add("psychedelic");
     headClicks = 0;
   }
+  */
 });
 
 function openPopup(container) {
@@ -557,8 +612,9 @@ mysteryMark.addEventListener("pointerdown", (event) => {
       markCenterY >= wordRect.top - margin &&
       markCenterY <= wordRect.bottom + margin;
 
+    // Dropped on "over": Fred asks "the dream is over?" (no window anymore).
     if (isOnWord) {
-      openPopup(mysteryWindow);
+      speakLine(QUESTION_TAKE);
     }
   };
 
