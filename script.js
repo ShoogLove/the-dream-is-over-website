@@ -25,6 +25,12 @@ const creditsWindowClose = document.querySelector("#credits-window-close");
 const celloWindow = document.querySelector("#cello-window");
 const celloWindowFrame = celloWindow.querySelector(".credits-window-frame");
 const celloWindowClose = document.querySelector("#cello-window-close");
+const roeeWindow = document.querySelector("#roee-window");
+const roeeWindowFrame = roeeWindow.querySelector(".credits-window-frame");
+const roeeWindowClose = document.querySelector("#roee-window-close");
+const yotamWindow = document.querySelector("#yotam-window");
+const yotamWindowFrame = yotamWindow.querySelector(".credits-window-frame");
+const yotamWindowClose = document.querySelector("#yotam-window-close");
 const bioButton = document.querySelector("#bio-button");
 const bioWindow = document.querySelector("#bio-window");
 const bioWindowFrame = bioWindow.querySelector(".credits-window-frame");
@@ -101,16 +107,38 @@ if (clickContext) {
     .catch(() => {});
 }
 
+// Wake the sound engine on every touch/press. Browsers start it "suspended",
+// and iPhones put it into "interrupted" when a song starts playing; either
+// way it must be resumed during a tap or it stays silent.
+function wakeSoundEngine() {
+  if (clickContext && clickContext.state !== "running") {
+    clickContext.resume().catch(() => {});
+  }
+}
+["pointerdown", "touchend", "keydown"].forEach((type) => {
+  document.addEventListener(type, wakeSoundEngine, { capture: true, passive: true });
+});
+
+// True when the sound engine can play right now.
+function soundEngineReady(buffer) {
+  wakeSoundEngine();
+  return Boolean(clickContext && buffer && clickContext.state === "running");
+}
+
+// Backup: play a file the same way the songs play (always allowed on iPhones).
+const clickElement = new Audio("audio/click.wav");
+clickElement.preload = "auto";
+
 // Plays on every click anywhere on the page, including the music player's buttons.
 function playClickSound() {
-  if (clickContext && clickBuffer) {
-    if (clickContext.state === "suspended") clickContext.resume();
+  if (soundEngineReady(clickBuffer)) {
     const source = clickContext.createBufferSource();
     source.buffer = clickBuffer;
     source.connect(clickContext.destination);
     source.start();
   } else {
-    new Audio("audio/click.wav").play().catch(() => {});
+    clickElement.currentTime = 0;
+    clickElement.play().catch(() => {});
   }
 }
 
@@ -206,8 +234,7 @@ function speakLine(take = null) {
   }
   const voiceBuffer = voiceBuffers[take];
 
-  if (clickContext && voiceBuffer) {
-    if (clickContext.state === "suspended") clickContext.resume();
+  if (soundEngineReady(voiceBuffer)) {
     const source = clickContext.createBufferSource();
     source.buffer = voiceBuffer;
     source.connect(clickContext.destination);
@@ -218,7 +245,7 @@ function speakLine(take = null) {
     source.start();
     voiceSource = source;
   } else {
-    // Fallback while the sound is still loading.
+    // Backup: play the file the same way the songs play.
     const voice = new Audio(VOICE_FILES[take]);
     voice.onended = voice.onerror = restoreMusicVolume;
     voice.play().catch(restoreMusicVolume);
@@ -568,6 +595,8 @@ function makeDraggable(container, frame, excludeSelector) {
 makeDraggable(artPlayer, artPlayerFrame, ".art-player-btn, .art-player-seek, .art-player-close");
 makeDraggable(creditsWindow, creditsWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(celloWindow, celloWindowFrame, ".credits-window-close, .head-turn");
+makeDraggable(roeeWindow, roeeWindowFrame, ".credits-window-close, .head-turn");
+makeDraggable(yotamWindow, yotamWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(lyricsWindow, lyricsWindowFrame, "button, .lyrics-text");
 makeDraggable(contactWindow, contactWindowFrame, "button, a");
 makeDraggable(bioWindow, bioWindowFrame, "button");
@@ -626,15 +655,23 @@ mysteryWindowClose.addEventListener("click", () => {
   closePopup(mysteryWindow, mysteryWindowFrame);
 });
 
-// Credits opens both credit windows; clicking it again closes them all.
+// Credits opens all the credit windows; clicking it again closes them all.
+const creditWindows = [
+  [creditsWindow, creditsWindowFrame],
+  [celloWindow, celloWindowFrame],
+  [roeeWindow, roeeWindowFrame],
+  [yotamWindow, yotamWindowFrame],
+];
+
 creditsButton.addEventListener("click", () => {
-  if (!creditsWindow.hidden || !celloWindow.hidden) {
-    if (!creditsWindow.hidden) closePopup(creditsWindow, creditsWindowFrame);
-    if (!celloWindow.hidden) closePopup(celloWindow, celloWindowFrame);
-    return;
-  }
-  openPopup(creditsWindow);
-  openPopup(celloWindow);
+  const anyOpen = creditWindows.some(([win]) => !win.hidden);
+  creditWindows.forEach(([win, frame]) => {
+    if (anyOpen) {
+      if (!win.hidden) closePopup(win, frame);
+    } else {
+      openPopup(win);
+    }
+  });
 });
 
 creditsWindowClose.addEventListener("click", () => {
@@ -643,6 +680,14 @@ creditsWindowClose.addEventListener("click", () => {
 
 celloWindowClose.addEventListener("click", () => {
   closePopup(celloWindow, celloWindowFrame);
+});
+
+roeeWindowClose.addEventListener("click", () => {
+  closePopup(roeeWindow, roeeWindowFrame);
+});
+
+yotamWindowClose.addEventListener("click", () => {
+  closePopup(yotamWindow, yotamWindowFrame);
 });
 
 // Lyrics window: shows the playing song's lyrics, or the song list when

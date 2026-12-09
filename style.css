@@ -707,28 +707,95 @@ footer {
   }
 }
 
-/* Two credits windows open together: side by side, or stacked on small screens. */
-.credits-window {
-  left: calc(50% - 170px);
+/* Four credits windows open together, as a 2 x 2 grid:
+     shoogy  |  cello (amit)
+     roee    |  guitar (yotam)
+   Smaller on phones so all four fit on one screen. */
+#credits-window,
+#cello-window,
+#roee-window,
+#yotam-window {
+  width: 300px;
 }
 
-.cello-window {
-  left: calc(50% + 170px);
+#credits-window,
+#roee-window {
+  left: calc(50% - 160px);
+}
+
+#cello-window,
+#yotam-window {
+  left: calc(50% + 160px);
+}
+
+#credits-window,
+#cello-window {
+  top: calc(50% - 132px);
+}
+
+#roee-window,
+#yotam-window {
+  top: calc(50% + 132px);
 }
 
 @media (max-width: 720px) {
-  .credits-window,
-  .cello-window {
-    left: 50%;
-    width: min(260px, calc(100vw - 32px));
+  #credits-window,
+  #cello-window,
+  #roee-window,
+  #yotam-window {
+    width: calc(50vw - 16px);
   }
 
-  .credits-window {
-    top: 28%;
+  #credits-window,
+  #roee-window {
+    left: 25%;
   }
 
-  .cello-window {
-    top: 72%;
+  #cello-window,
+  #yotam-window {
+    left: 75%;
+  }
+
+  #credits-window,
+  #cello-window {
+    top: calc(50% - 98px);
+  }
+
+  #roee-window,
+  #yotam-window {
+    top: calc(50% + 98px);
+  }
+
+  #credits-window .credits-window-frame,
+  #cello-window .credits-window-frame,
+  #roee-window .credits-window-frame,
+  #yotam-window .credits-window-frame {
+    padding: 12px 8px 10px;
+  }
+
+  #credits-window .head-turn,
+  #cello-window .head-turn,
+  #roee-window .head-turn,
+  #yotam-window .head-turn {
+    width: 96px;
+    height: 96px;
+    margin-bottom: 6px;
+  }
+
+  #credits-window .credits-window-body p,
+  #cello-window .credits-window-body p,
+  #roee-window .credits-window-body p,
+  #yotam-window .credits-window-body p {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  #credits-window .credits-window-close,
+  #cello-window .credits-window-close,
+  #roee-window .credits-window-close,
+  #yotam-window .credits-window-close {
+    top: 6px;
+    right: 6px;
   }
 }
 

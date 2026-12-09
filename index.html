@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" href="images/cover-192.png?v=3">
   <link rel="apple-touch-icon" href="images/cover-192.png?v=3">
   <!-- ?v= is the version: change it on every update so phones load the new files. -->
-  <link rel="stylesheet" href="style.css?v=20261209x">
+  <link rel="stylesheet" href="style.css?v=20261210b">
 </head>
 <body>
   <main class="site">
@@ -235,12 +235,13 @@
         aria-label="Close credits"
       >×</button>
 
-      <!-- Spinning head: plays the drawings in images/head-turn/ (01.png, 02.png ...).
+      <!-- Spinning head: plays the drawings in images/shoogy-turn/ (01.webp, 02.webp ...).
            data-frames = how many drawings there are; 0 spins the placeholder like a card. -->
       <div
         class="head-turn"
         id="head-turn"
-        data-folder="images/head-turn/"
+        data-folder="images/shoogy-turn/"
+        data-ext="webp"
         data-frames="8"
         data-placeholder="images/snake-head.png"
         role="img"
@@ -264,7 +265,7 @@
 
       <div
         class="head-turn"
-        data-folder="images/cello-turn/"
+        data-folder="images/amit-turn/"
         data-ext="webp"
         data-frames="8"
         role="img"
@@ -272,7 +273,7 @@
       ></div>
 
       <div class="credits-window-body">
-        <p>cello by amit kachman</p>
+        <p>cello on track 09 by amit kachman</p>
       </div>
     </div>
   </div>
@@ -290,6 +291,54 @@
 
       <!-- One song's lyrics; the words come from lyrics.js -->
       <div class="lyrics-text" id="lyrics-text"></div>
+    </div>
+  </div>
+
+  <div class="credits-window roee-window" id="roee-window" hidden>
+    <div class="credits-window-frame">
+      <button
+        class="credits-window-close"
+        id="roee-window-close"
+        type="button"
+        aria-label="Close mastering credit"
+      >×</button>
+
+      <div
+        class="head-turn"
+        data-folder="images/roee-turn/"
+        data-ext="webp"
+        data-frames="8"
+        role="img"
+        aria-label="Roee Berezowitz turning around"
+      ></div>
+
+      <div class="credits-window-body">
+        <p>mastered by roee berezowitz</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="credits-window yotam-window" id="yotam-window" hidden>
+    <div class="credits-window-frame">
+      <button
+        class="credits-window-close"
+        id="yotam-window-close"
+        type="button"
+        aria-label="Close guitar credit"
+      >×</button>
+
+      <div
+        class="head-turn"
+        data-folder="images/yotam-turn/"
+        data-ext="webp"
+        data-frames="8"
+        role="img"
+        aria-label="Yotam Agam turning around"
+      ></div>
+
+      <div class="credits-window-body">
+        <p>electric guitar on track 08 by yotam agam</p>
+      </div>
     </div>
   </div>
 
@@ -362,7 +411,8 @@
         <h2>credits</h2>
         <ul class="press-list">
           <li><span>written, played, arranged, produced &amp; mixed</span><span>shoogy</span></li>
-          <li><span>cello</span><span>amit kachman</span></li>
+          <li><span>cello on track 09</span><span>amit kachman</span></li>
+          <li><span>electric guitar on track 08</span><span>yotam agam</span></li>
           <li><span>mastered</span><span>roee berezowitz</span></li>
         </ul>
       </div>
@@ -388,10 +438,10 @@
     </div>
   </div>
 
-  <script src="lyrics.js?v=20261209x"></script>
-  <script src="lyrics-timing.js?v=20261209x"></script>
-  <script src="script.js?v=20261209x"></script>
-  <script src="head-turn.js?v=20261209x"></script>
-  <script type="module" src="listeners.js?v=20261209x"></script>
+  <script src="lyrics.js?v=20261210b"></script>
+  <script src="lyrics-timing.js?v=20261210b"></script>
+  <script src="script.js?v=20261210b"></script>
+  <script src="head-turn.js?v=20261210b"></script>
+  <script type="module" src="listeners.js?v=20261210b"></script>
 </body>
 </html>
