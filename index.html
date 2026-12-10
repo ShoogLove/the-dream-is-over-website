@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" href="images/cover-192.png?v=3">
   <link rel="apple-touch-icon" href="images/cover-192.png?v=3">
   <!-- ?v= is the version: change it on every update so phones load the new files. -->
-  <link rel="stylesheet" href="style.css?v=20261210g">
+  <link rel="stylesheet" href="style.css?v=20261210j">
 </head>
 <body>
   <main class="site">
@@ -37,6 +37,7 @@
           draggable="false"
         >
       </button>
+
     </header>
 
     <section class="playlist" aria-label="Album track list">
@@ -351,9 +352,23 @@
         aria-label="Close bio"
       >×</button>
 
-      <h2 class="contact-title">bio</h2>
-      <p class="bio-lead">we have limited time on this planet.<br>spend it with good music.</p>
-      <p class="bio-text">wanna know more?</p>
+      <!-- "ai free" stamp, like a "sugar free" stamp on a pack: the music is made without AI. -->
+      <svg class="ai-free-stamp" viewBox="0 0 120 120" role="img" aria-label="100% AI free music">
+        <defs>
+          <path id="stamp-top" d="M 18 60 A 42 42 0 0 1 102 60" />
+          <path id="stamp-bottom" d="M 7 60 A 53 53 0 0 0 113 60" />
+        </defs>
+        <circle cx="60" cy="60" r="58" class="stamp-fill" />
+        <circle cx="60" cy="60" r="57" class="stamp-line" stroke-width="2.5" />
+        <circle cx="60" cy="60" r="38" class="stamp-line" stroke-width="1" />
+        <text class="stamp-ring"><textPath href="#stamp-top" startOffset="50%" text-anchor="middle">100% human made</textPath></text>
+        <text class="stamp-ring"><textPath href="#stamp-bottom" startOffset="50%" text-anchor="middle">★ music ★</textPath></text>
+        <text x="60" y="66" class="stamp-big" text-anchor="middle">AI</text>
+        <path class="stamp-ribbon" d="M 4 68 H 116 L 110 77 L 116 86 H 4 L 10 77 Z" />
+        <text x="60" y="81.5" class="stamp-free" text-anchor="middle">free</text>
+      </svg>
+
+      <p class="bio-lead">real music by a real human.</p>
       <button class="contact-btn bio-press" id="bio-press" type="button">more about shoogy →</button>
     </div>
   </div>
@@ -439,10 +454,10 @@
     </div>
   </div>
 
-  <script src="lyrics.js?v=20261210g"></script>
-  <script src="lyrics-timing.js?v=20261210g"></script>
-  <script src="script.js?v=20261210g"></script>
-  <script src="head-turn.js?v=20261210g"></script>
-  <script type="module" src="listeners.js?v=20261210g"></script>
+  <script src="lyrics.js?v=20261210j"></script>
+  <script src="lyrics-timing.js?v=20261210j"></script>
+  <script src="script.js?v=20261210j"></script>
+  <script src="head-turn.js?v=20261210j"></script>
+  <script type="module" src="listeners.js?v=20261210j"></script>
 </body>
 </html>

@@ -1209,7 +1209,7 @@ body.press-open {
 }
 
 .bio-lead {
-  margin: 12px 0 10px;
+  margin: 12px 0 16px;
   font-size: 14px;
   line-height: 1.5;
   text-align: center;
@@ -1226,7 +1226,28 @@ body.press-open {
 .bio-press {
   display: block;
   width: 100%;
+  padding: 13px 10px;
+  font-size: 15px;
 }
+
+/* "ai free" stamp in the bio card, tilted like it was stamped on. */
+.ai-free-stamp {
+  display: block;
+  width: 128px;
+  height: 128px;
+  margin: 10px auto 4px;
+  transform: rotate(-12deg);
+  font-family: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ai-free-stamp .stamp-fill { fill: var(--background); }
+.ai-free-stamp .stamp-line { fill: none; stroke: var(--foreground); }
+.ai-free-stamp .stamp-ring { fill: var(--foreground); font-size: 9px; letter-spacing: 1px; }
+.ai-free-stamp .stamp-big { fill: var(--foreground); font-size: 44px; font-weight: bold; letter-spacing: -2px; }
+.ai-free-stamp .stamp-ribbon { fill: var(--foreground); }
+.ai-free-stamp .stamp-free { fill: var(--background); font-size: 13px; font-weight: bold; letter-spacing: 3px; }
 
 /* Very small phones (like iPhone SE 1st gen): tighter rows so full names fit. */
 @media (max-width: 340px) {
