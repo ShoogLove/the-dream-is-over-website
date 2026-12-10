@@ -587,7 +587,32 @@ footer {
   }
 }
 
+/* The "?" that lands after "over": out of the flow, so the centred headline doesn't shift. */
+.headline-question {
+  position: absolute;
+}
+
+/* 3rd cloche click: flies straight into the headline, spinning, and lands upright. */
+.mystery-mark.is-flying-home {
+  animation: mark-home 0.6s cubic-bezier(0.15, 0.6, 0.3, 1) both;
+}
+
+@keyframes mark-home {
+  0% {
+    opacity: 0;
+    transform: translate(var(--from-x), var(--from-y)) scale(0.2) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(-360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .mystery-mark.is-flying-home,
   .mystery-mark.is-popping {
     animation: none;
   }
@@ -707,95 +732,136 @@ footer {
   }
 }
 
-/* Four credits windows open together, as a 2 x 2 grid:
-     shoogy  |  cello (amit)
-     roee    |  guitar (yotam)
+/* Four credits windows open together: shoogy big on top,
+   the three guests smaller in a row underneath:
+                 shoogy
+     amit (cello) | roee (mastering) | yotam (guitar)
    Smaller on phones so all four fit on one screen. */
-#credits-window,
-#cello-window,
-#roee-window,
-#yotam-window {
-  width: 300px;
+#credits-window {
+  width: 380px;
+  top: calc(50% - 100px);
 }
 
-#credits-window,
+/* "written, played, produced & mixed by shoogy" stays on one line. */
+#credits-window .credits-window-body p {
+  white-space: nowrap;
+}
+
+/* The three guest cards are always the same height, whatever their text. */
+#cello-window .credits-window-body p,
+#yotam-window .credits-window-body p,
+#roee-window .credits-window-body p {
+  min-height: calc(1.4em * 2);
+}
+
+#credits-window .head-turn {
+  width: 200px;
+  height: 200px;
+}
+
+#cello-window,
+#yotam-window,
 #roee-window {
-  left: calc(50% - 160px);
+  width: 236px;
+  /* Tops lined up (not centred), so the row stays even when text wraps. */
+  top: calc(50% + 50px);
+  transform: translateX(-50%);
 }
 
-#cello-window,
-#yotam-window {
-  left: calc(50% + 160px);
+#cello-window { left: calc(50% - 246px); }
+#roee-window  { left: 50%; }
+#yotam-window { left: calc(50% + 246px); }
+
+#cello-window .credits-window-frame,
+#yotam-window .credits-window-frame,
+#roee-window .credits-window-frame {
+  padding: 14px 10px 12px;
 }
 
-#credits-window,
-#cello-window {
-  top: calc(50% - 132px);
+#cello-window .head-turn,
+#yotam-window .head-turn,
+#roee-window .head-turn {
+  width: 110px;
+  height: 110px;
+  margin-bottom: 8px;
 }
 
-#roee-window,
-#yotam-window {
-  top: calc(50% + 132px);
+#cello-window .credits-window-body p,
+#yotam-window .credits-window-body p,
+#roee-window .credits-window-body p {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+#cello-window .credits-window-close,
+#yotam-window .credits-window-close,
+#roee-window .credits-window-close {
+  top: 6px;
+  right: 6px;
 }
 
 @media (max-width: 720px) {
-  #credits-window,
-  #cello-window,
-  #roee-window,
-  #yotam-window {
-    width: calc(50vw - 16px);
+  #credits-window {
+    width: min(340px, calc(100vw - 32px));
+    top: calc(50% - 88px);
   }
 
-  #credits-window,
-  #roee-window {
-    left: 25%;
+  #credits-window .credits-window-frame {
+    padding: 12px 12px 10px;
   }
 
-  #cello-window,
-  #yotam-window {
-    left: 75%;
-  }
-
-  #credits-window,
-  #cello-window {
-    top: calc(50% - 98px);
-  }
-
-  #roee-window,
-  #yotam-window {
-    top: calc(50% + 98px);
-  }
-
-  #credits-window .credits-window-frame,
-  #cello-window .credits-window-frame,
-  #roee-window .credits-window-frame,
-  #yotam-window .credits-window-frame {
-    padding: 12px 8px 10px;
-  }
-
-  #credits-window .head-turn,
-  #cello-window .head-turn,
-  #roee-window .head-turn,
-  #yotam-window .head-turn {
-    width: 96px;
-    height: 96px;
+  #credits-window .head-turn {
+    width: 140px;
+    height: 140px;
     margin-bottom: 6px;
   }
 
-  #credits-window .credits-window-body p,
+  #credits-window .credits-window-body p {
+    font-size: min(12px, calc((100vw - 60px) / 26));
+  }
+
+  #cello-window,
+  #yotam-window,
+  #roee-window {
+    width: calc((100vw - 28px) / 3);
+    top: calc(50% + 24px);
+  }
+
+  #cello-window { left: calc(50% - (100vw - 28px) / 3 - 6px); }
+  #roee-window  { left: 50%; }
+  #yotam-window { left: calc(50% + (100vw - 28px) / 3 + 6px); }
+
+  #cello-window .credits-window-frame,
+  #yotam-window .credits-window-frame,
+  #roee-window .credits-window-frame {
+    padding: 10px 5px 8px;
+  }
+
+  #cello-window .head-turn,
+  #yotam-window .head-turn,
+  #roee-window .head-turn {
+    width: 76px;
+    height: 76px;
+    margin-bottom: 4px;
+  }
+
   #cello-window .credits-window-body p,
-  #roee-window .credits-window-body p,
-  #yotam-window .credits-window-body p {
-    font-size: 11px;
-    line-height: 1.35;
+  #yotam-window .credits-window-body p,
+  #roee-window .credits-window-body p {
+    font-size: 10px;
+    line-height: 1.3;
+    min-height: calc(1.3em * 4);
   }
 
   #credits-window .credits-window-close,
   #cello-window .credits-window-close,
-  #roee-window .credits-window-close,
-  #yotam-window .credits-window-close {
-    top: 6px;
-    right: 6px;
+  #yotam-window .credits-window-close,
+  #roee-window .credits-window-close {
+    top: 4px;
+    right: 4px;
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
   }
 }
 

@@ -252,24 +252,33 @@ function speakLine(take = null) {
   }
 }
 
-// The question mark hides until the 3rd click, then pops out of the cloche.
+// On the 3rd click a question mark flies out of the cloche into the headline
+// ("the dream is over?") and Fred asks the question.
 const CLICKS_TO_REVEAL_MARK = 3;
 let clocheClicks = 0;
 
-function popOutMysteryMark() {
+function throwMarkIntoHeadline() {
   const cloche = albumImageButton.getBoundingClientRect();
-  mysteryMark.hidden = false;
-  mysteryMark.style.position = "absolute";
-  mysteryMark.style.margin = "0";
-  mysteryMark.style.right = "auto";
-  mysteryMark.style.bottom = "auto";
+  const word = headlineOver.getBoundingClientRect();
+  const headline = getComputedStyle(headlineOver);
 
-  // Thrown out past the right edge of the drawing (kept on screen on phones);
-  // it starts from the middle of the dish.
+  mysteryMark.hidden = false;
+  Object.assign(mysteryMark.style, {
+    position: "absolute",
+    margin: "0",
+    right: "auto",
+    bottom: "auto",
+    fontSize: headline.fontSize,
+    letterSpacing: headline.letterSpacing,
+    lineHeight: "normal",
+    pointerEvents: "none",
+  });
+
+  // Lands right after "over", starting from the middle of the dish.
   const markWidth = mysteryMark.offsetWidth;
-  const maxLeft = document.documentElement.clientWidth - markWidth - 12;
-  const landLeft = Math.min(cloche.right + 60, maxLeft) + window.scrollX;
-  const landTop = cloche.top + cloche.height * 0.45 + window.scrollY;
+  const markHeight = mysteryMark.offsetHeight;
+  const landLeft = word.right + window.scrollX;
+  const landTop = word.top + word.height / 2 - markHeight / 2 + window.scrollY;
   const fromX = cloche.left + cloche.width / 2 - markWidth / 2 + window.scrollX - landLeft;
   const fromY = cloche.top + cloche.height * 0.5 + window.scrollY - landTop;
 
@@ -277,17 +286,33 @@ function popOutMysteryMark() {
   mysteryMark.style.top = `${landTop}px`;
   mysteryMark.style.setProperty("--from-x", `${fromX}px`);
   mysteryMark.style.setProperty("--from-y", `${fromY}px`);
-  mysteryMark.classList.add("is-popping");
-  mysteryMark.addEventListener("animationend", () => mysteryMark.classList.remove("is-popping"), { once: true });
+  mysteryMark.classList.add("is-flying-home");
+
+  let landed = false;
+  const land = () => {
+    if (landed) return;
+    landed = true;
+    // Becomes part of the headline text, so it stays put when the page resizes.
+    const mark = document.createElement("span");
+    mark.className = "headline-question";
+    mark.textContent = "?";
+    headlineOver.after(mark);
+    mysteryMark.hidden = true;
+    mysteryMark.classList.remove("is-flying-home");
+    speakLine(QUESTION_TAKE);
+  };
+  mysteryMark.addEventListener("animationend", land, { once: true });
+  setTimeout(land, 900); // in case animations are off
 }
 
 function clocheSurprise() {
-  speakLine();
   revealNewHead();
   clocheClicks += 1;
-  if (clocheClicks === CLICKS_TO_REVEAL_MARK && mysteryMark.hidden) {
-    setTimeout(popOutMysteryMark, 200); // right as the lid lifts
+  if (clocheClicks === CLICKS_TO_REVEAL_MARK && !document.querySelector(".headline-question")) {
+    setTimeout(throwMarkIntoHeadline, 200); // right as the lid lifts
+    return; // Fred asks the question when the mark lands, instead of the usual line
   }
+  speakLine();
 }
 
 
@@ -600,56 +625,6 @@ makeDraggable(yotamWindow, yotamWindowFrame, ".credits-window-close, .head-turn"
 makeDraggable(lyricsWindow, lyricsWindowFrame, "button, .lyrics-text");
 makeDraggable(contactWindow, contactWindowFrame, "button, a");
 makeDraggable(bioWindow, bioWindowFrame, "button");
-
-mysteryMark.addEventListener("pointerdown", (event) => {
-  const startRect = mysteryMark.getBoundingClientRect();
-  const startLeft = startRect.left + window.scrollX;
-  const startTop = startRect.top + window.scrollY;
-  const pointerStartX = event.pageX;
-  const pointerStartY = event.pageY;
-
-  mysteryMark.classList.add("is-dragging");
-  mysteryMark.style.position = "absolute";
-  mysteryMark.style.right = "auto";
-  mysteryMark.style.bottom = "auto";
-  mysteryMark.style.margin = "0";
-  mysteryMark.style.left = `${startLeft}px`;
-  mysteryMark.style.top = `${startTop}px`;
-
-  const onMove = (moveEvent) => {
-    const dx = moveEvent.pageX - pointerStartX;
-    const dy = moveEvent.pageY - pointerStartY;
-
-    mysteryMark.style.left = `${startLeft + dx}px`;
-    mysteryMark.style.top = `${startTop + dy}px`;
-  };
-
-  const onUp = () => {
-    document.removeEventListener("pointermove", onMove);
-    document.removeEventListener("pointerup", onUp);
-    mysteryMark.classList.remove("is-dragging");
-
-    const markRect = mysteryMark.getBoundingClientRect();
-    const markCenterX = markRect.left + markRect.width / 2;
-    const markCenterY = markRect.top + markRect.height / 2;
-    const wordRect = headlineOver.getBoundingClientRect();
-    const margin = 24;
-
-    const isOnWord =
-      markCenterX >= wordRect.left - margin &&
-      markCenterX <= wordRect.right + margin &&
-      markCenterY >= wordRect.top - margin &&
-      markCenterY <= wordRect.bottom + margin;
-
-    // Dropped on "over": Fred asks "the dream is over?" (no window anymore).
-    if (isOnWord) {
-      speakLine(QUESTION_TAKE);
-    }
-  };
-
-  document.addEventListener("pointermove", onMove);
-  document.addEventListener("pointerup", onUp);
-});
 
 mysteryWindowClose.addEventListener("click", () => {
   closePopup(mysteryWindow, mysteryWindowFrame);
