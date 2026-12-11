@@ -739,11 +739,15 @@ knob.addEventListener("keydown", (event) => {
 });
 
 // iPhones and iPads ignore a website's music volume (only their own buttons work),
-// so the knob would do nothing there: hide it.
+// so the knob would do nothing there: hide it. Newer iPhones pretend the volume
+// changed, so they're recognised by name (iPads on iOS 13+ say "Macintosh" but have touch).
 (function hideKnobWhereVolumeIsLocked() {
+  const isAppleTouch =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const probe = new Audio();
   probe.volume = 0.5;
-  if (probe.volume !== 0.5) document.querySelector("#volume-knob-wrap").hidden = true;
+  if (isAppleTouch || probe.volume !== 0.5) document.querySelector("#volume-knob-wrap").hidden = true;
 })();
 makeDraggable(creditsWindow, creditsWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(celloWindow, celloWindowFrame, ".credits-window-close, .head-turn");
