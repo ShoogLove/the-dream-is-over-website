@@ -86,7 +86,8 @@ button {
 .site {
   width: min(100% - 28px, 560px);
   margin: 0 auto;
-  padding: 34px 0 26px;
+  /* Room at the end so the player never covers the bottom of the page. */
+  padding: 34px 0 calc(26px + var(--player-space, 0px));
 }
 
 .album-header {
@@ -128,6 +129,28 @@ h1 {
   .album-image:focus-visible img {
     filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.36)) brightness(1.045);
   }
+}
+
+/* Phones can't hover, so the same glow slowly breathes in and out instead,
+   until the drawing is tapped for the first time. It also glows while pressed. */
+@media (hover: none) {
+  .album-image:not(.was-tapped) img {
+    animation: cloche-breathe 3.2s ease-in-out 1.2s infinite;
+  }
+
+  .album-image:active img {
+    animation: none;
+    filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.36)) brightness(1.045);
+  }
+}
+
+@keyframes cloche-breathe {
+  0%, 100% { filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0)) brightness(1); }
+  50%      { filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.36)) brightness(1.045); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .album-image img { animation: none !important; }
 }
 
 .album-image img {
@@ -257,6 +280,67 @@ h1 {
 @keyframes linked-flash {
   0%, 100% { background: transparent; }
   30% { background: rgba(255, 255, 255, 0.25); }
+}
+
+/* Master volume knob, drawn like a hardware amp knob (it goes to 11). */
+.volume-knob-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 26px auto 0;
+}
+
+.volume-knob-wrap[hidden] {
+  display: none;
+}
+
+.volume-knob {
+  width: 128px;
+  height: 128px;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.volume-knob svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.volume-knob .knob-tick { stroke: var(--foreground); stroke-width: 1.2; }
+.volume-knob .knob-tick.is-major { stroke-width: 2; }
+.volume-knob .knob-number { fill: var(--foreground); font-size: 9px; font-family: inherit; }
+.volume-knob .knob-rim { fill: var(--background); stroke: var(--foreground); stroke-width: 2; }
+.volume-knob .knob-grip line { stroke: var(--foreground); stroke-width: 1.2; }
+.volume-knob .knob-cap { fill: var(--background); stroke: var(--foreground); stroke-width: 1; }
+.volume-knob .knob-pointer { stroke: var(--foreground); stroke-width: 3; stroke-linecap: square; }
+
+.volume-knob .knob-body {
+  transform-origin: 70px 70px;
+  transition: filter 0.3s ease-out;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0));
+}
+
+.volume-knob:focus-visible .knob-body,
+.volume-knob.is-turning .knob-body {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+}
+
+@media (hover: hover) {
+  .volume-knob:hover .knob-body {
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+  }
+}
+
+.volume-knob-label {
+  margin-top: 2px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  opacity: 0.8;
 }
 
 .listeners {
@@ -803,7 +887,7 @@ footer {
 @media (max-width: 720px) {
   #credits-window {
     width: min(340px, calc(100vw - 32px));
-    top: calc(50% - 88px);
+    top: calc(50% - 88px - var(--player-space, 0px) / 2);
   }
 
   #credits-window .credits-window-frame {
@@ -824,7 +908,7 @@ footer {
   #yotam-window,
   #roee-window {
     width: calc((100vw - 28px) / 3);
-    top: calc(50% + 24px);
+    top: calc(50% + 24px - var(--player-space, 0px) / 2);
   }
 
   #cello-window { left: calc(50% - (100vw - 28px) / 3 - 6px); }
@@ -927,8 +1011,12 @@ footer {
 
 @media (max-width: 720px) {
   .lyrics-window {
-    top: 50%;
+    top: calc(50% - var(--player-space, 0px) / 2);
     width: calc(100vw - 20px);
+  }
+
+  .contact-window {
+    top: calc(50% - var(--player-space, 0px) / 2);
   }
 
   .lyrics-window .credits-window-frame {
@@ -936,7 +1024,7 @@ footer {
   }
 
   .lyrics-text {
-    max-height: 65vh;
+    max-height: min(65vh, calc(100vh - var(--player-space, 0px) - 130px));
     padding-right: 0;
     font-size: 12px;
     letter-spacing: -0.03em;
@@ -1007,6 +1095,7 @@ footer {
 
 .contact-link {
   display: inline-block;
+  padding: 6px 0; /* easier to tap */
   color: var(--foreground);
   text-decoration: none;
   cursor: inherit;
@@ -1076,15 +1165,19 @@ body.press-open {
 .press-inner {
   width: min(560px, calc(100% - 40px));
   margin: 0 auto;
-  padding: 28px 0 72px;
+  padding: 0 0 72px;
 }
 
+/* Always on top while scrolling, so the way back is always in reach. */
 .press-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   margin-bottom: 28px;
-  padding-bottom: 12px;
+  padding: 16px 0 12px;
+  background: var(--background);
   border-bottom: 1px dotted var(--foreground);
 }
 
@@ -1095,16 +1188,17 @@ body.press-open {
   opacity: 0.7;
 }
 
+/* "← back to the album" */
 .press-close {
-  width: 26px;
-  height: 26px;
-  padding: 0;
+  padding: 8px 14px;
   border: 1px solid var(--foreground);
   cursor: inherit;
   background: transparent;
   color: var(--foreground);
-  font-size: 15px;
-  line-height: 1;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .press-close:hover,
@@ -1202,44 +1296,41 @@ body.press-open {
   }
 }
 
-/* Bio window: centered, same frame as the other windows. */
-.bio-window {
-  left: 50%;
-  width: min(340px, calc(100vw - 32px));
+/* "AI free" stamp slapped over the corner of the photo on "more about shoogy". */
+.press-photo-wrap {
+  position: relative;
+  margin-bottom: 26px;
 }
 
-.bio-lead {
-  margin: 12px 0 16px;
-  font-size: 14px;
-  line-height: 1.5;
-  text-align: center;
+.press-photo-wrap .press-photo {
+  margin-bottom: 0;
 }
 
-.bio-text {
-  margin: 0 0 16px;
-  opacity: 0.85;
-  font-size: 12px;
-  line-height: 1.6;
-  text-align: center;
-}
-
-.bio-press {
-  display: block;
-  width: 100%;
-  padding: 13px 10px;
-  font-size: 15px;
-}
-
-/* "ai free" stamp in the bio card, tilted like it was stamped on. */
 .ai-free-stamp {
-  display: block;
-  width: 128px;
-  height: 128px;
-  margin: 10px auto 4px;
+  position: absolute;
+  right: -10px;
+  bottom: -34px;
+  width: 132px;
+  height: 132px;
   transform: rotate(-12deg);
   font-family: inherit;
   pointer-events: none;
   user-select: none;
+}
+
+@media (max-width: 480px) {
+  .ai-free-stamp {
+    right: -4px;
+    bottom: -28px;
+    width: 104px;
+    height: 104px;
+  }
+}
+
+.press-tagline {
+  margin: 0 0 14px;
+  font-size: 15px;
+  opacity: 0.85;
 }
 
 .ai-free-stamp .stamp-fill { fill: var(--background); }
@@ -1249,8 +1340,8 @@ body.press-open {
 .ai-free-stamp .stamp-ribbon { fill: var(--foreground); }
 .ai-free-stamp .stamp-free { fill: var(--background); font-size: 13px; font-weight: bold; letter-spacing: 3px; }
 
-/* Very small phones (like iPhone SE 1st gen): tighter rows so full names fit. */
-@media (max-width: 340px) {
+/* Very small phones (like iPhone SE 1st gen, Galaxy Fold front screen): tighter rows so full names fit. */
+@media (max-width: 350px) {
   .track {
     grid-template-columns: 18px minmax(0, max-content) 1fr auto;
     gap: 6px;
@@ -1260,5 +1351,65 @@ body.press-open {
 
   .track-lyrics {
     width: 26px;
+  }
+}
+
+/* Bigger invisible tap area around the small × buttons, for fingers. */
+.credits-window-close::after,
+.art-player-close::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+/* Phones turned sideways (wide but short): the four credits side by side in one row. */
+@media (max-height: 520px) and (min-width: 560px) {
+  #credits-window,
+  #cello-window,
+  #roee-window,
+  #yotam-window {
+    --w: min(200px, calc((100vw - 40px) / 4));
+    width: var(--w);
+    top: calc(50% - var(--player-space, 0px) / 2);
+    transform: translate(-50%, -50%);
+  }
+
+  #credits-window { left: calc(50% - 1.5 * (var(--w) + 8px)); }
+  #cello-window   { left: calc(50% - 0.5 * (var(--w) + 8px)); }
+  #roee-window    { left: calc(50% + 0.5 * (var(--w) + 8px)); }
+  #yotam-window   { left: calc(50% + 1.5 * (var(--w) + 8px)); }
+
+  #credits-window .credits-window-frame,
+  #cello-window .credits-window-frame,
+  #roee-window .credits-window-frame,
+  #yotam-window .credits-window-frame {
+    padding: 12px 8px 10px;
+  }
+
+  #credits-window .head-turn,
+  #cello-window .head-turn,
+  #roee-window .head-turn,
+  #yotam-window .head-turn {
+    width: 90px;
+    height: 90px;
+    margin-bottom: 6px;
+  }
+
+  #credits-window .credits-window-body p,
+  #cello-window .credits-window-body p,
+  #roee-window .credits-window-body p,
+  #yotam-window .credits-window-body p {
+    white-space: normal;
+    min-height: calc(1.35em * 3);
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .lyrics-window {
+    top: calc(50% - var(--player-space, 0px) / 2);
+  }
+
+  .lyrics-text {
+    max-height: calc(100vh - var(--player-space, 0px) - 120px);
   }
 }

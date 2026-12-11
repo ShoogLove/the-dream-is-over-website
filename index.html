@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" href="images/cover-192.png?v=3">
   <link rel="apple-touch-icon" href="images/cover-192.png?v=3">
   <!-- ?v= is the version: change it on every update so phones load the new files. -->
-  <link rel="stylesheet" href="style.css?v=20261210j">
+  <link rel="stylesheet" href="style.css?v=20261211g">
 </head>
 <body>
   <main class="site">
@@ -144,6 +144,33 @@
       </button>
     </section>
 
+    <!-- Master volume: one big knob for the music, the clicks and Fred.
+         Drag it up/down (or turn it), scroll on it, or use the arrow keys.
+         Hidden where a website can't set the volume (iPhones and iPads). -->
+    <div class="volume-knob-wrap" id="volume-knob-wrap">
+      <div
+        class="volume-knob"
+        id="volume-knob"
+        role="slider"
+        tabindex="0"
+        aria-label="Volume"
+        aria-valuemin="0"
+        aria-valuemax="11"
+        aria-valuenow="11"
+      >
+        <svg viewBox="0 0 140 140" aria-hidden="true">
+          <g class="knob-scale" id="knob-scale"></g>
+          <g class="knob-body" id="knob-body">
+            <circle cx="70" cy="70" r="38" class="knob-rim" />
+            <g class="knob-grip" id="knob-grip"></g>
+            <circle cx="70" cy="70" r="29" class="knob-cap" />
+            <line x1="70" y1="66" x2="70" y2="44" class="knob-pointer" />
+          </g>
+        </svg>
+      </div>
+      <span class="volume-knob-label">volume</span>
+    </div>
+
     <p class="listeners" hidden>
       people listening right now: <span id="listener-count"></span>
     </p>
@@ -214,6 +241,7 @@
           type="button"
           aria-label="Shuffle to a random track"
         >⇄</button>
+
 
         <div class="art-player-seek" id="art-player-seek">
           <div class="art-player-seek-track">
@@ -343,35 +371,6 @@
     </div>
   </div>
 
-  <div class="credits-window bio-window" id="bio-window" hidden>
-    <div class="credits-window-frame">
-      <button
-        class="credits-window-close"
-        id="bio-window-close"
-        type="button"
-        aria-label="Close bio"
-      >×</button>
-
-      <!-- "ai free" stamp, like a "sugar free" stamp on a pack: the music is made without AI. -->
-      <svg class="ai-free-stamp" viewBox="0 0 120 120" role="img" aria-label="100% AI free music">
-        <defs>
-          <path id="stamp-top" d="M 18 60 A 42 42 0 0 1 102 60" />
-          <path id="stamp-bottom" d="M 7 60 A 53 53 0 0 0 113 60" />
-        </defs>
-        <circle cx="60" cy="60" r="58" class="stamp-fill" />
-        <circle cx="60" cy="60" r="57" class="stamp-line" stroke-width="2.5" />
-        <circle cx="60" cy="60" r="38" class="stamp-line" stroke-width="1" />
-        <text class="stamp-ring"><textPath href="#stamp-top" startOffset="50%" text-anchor="middle">100% human made</textPath></text>
-        <text class="stamp-ring"><textPath href="#stamp-bottom" startOffset="50%" text-anchor="middle">★ music ★</textPath></text>
-        <text x="60" y="66" class="stamp-big" text-anchor="middle">AI</text>
-        <path class="stamp-ribbon" d="M 4 68 H 116 L 110 77 L 116 86 H 4 L 10 77 Z" />
-        <text x="60" y="81.5" class="stamp-free" text-anchor="middle">free</text>
-      </svg>
-
-      <p class="bio-lead">real music by a real human.</p>
-      <button class="contact-btn bio-press" id="bio-press" type="button">more about shoogy →</button>
-    </div>
-  </div>
 
   <div class="credits-window contact-window" id="contact-window" hidden>
     <div class="credits-window-frame">
@@ -406,13 +405,30 @@
   <section class="press-room" id="press-room" hidden aria-label="More about Shoogy">
     <div class="press-inner">
       <div class="press-top">
-        <span class="press-tag">more about shoogy</span>
-        <button class="press-close" id="press-close" type="button" aria-label="Close more about shoogy">×</button>
+        <button class="press-close" id="press-close" type="button">← back to the album</button>
       </div>
 
-      <img class="press-photo" src="images/press/shoogy-press-photo.jpg" alt="Shoogy in a cap, standing in front of a brick wall" loading="lazy" draggable="false">
+      <div class="press-photo-wrap">
+        <img class="press-photo" src="images/press/shoogy-press-photo.jpg" alt="Shoogy in a cap, standing in front of a brick wall" loading="lazy" draggable="false">
+        <!-- "ai free" stamp, like a "sugar free" stamp on a pack: the music is made without AI. -->
+        <svg class="ai-free-stamp" viewBox="0 0 120 120" role="img" aria-label="100% AI free music">
+          <defs>
+            <path id="stamp-top" d="M 18 60 A 42 42 0 0 1 102 60" />
+            <path id="stamp-bottom" d="M 7 60 A 53 53 0 0 0 113 60" />
+          </defs>
+          <circle cx="60" cy="60" r="58" class="stamp-fill" />
+          <circle cx="60" cy="60" r="57" class="stamp-line" stroke-width="2.5" />
+          <circle cx="60" cy="60" r="38" class="stamp-line" stroke-width="1" />
+          <text class="stamp-ring"><textPath href="#stamp-top" startOffset="50%" text-anchor="middle">100% human made</textPath></text>
+          <text class="stamp-ring"><textPath href="#stamp-bottom" startOffset="50%" text-anchor="middle">★ music ★</textPath></text>
+          <text x="60" y="66" class="stamp-big" text-anchor="middle">AI</text>
+          <path class="stamp-ribbon" d="M 4 68 H 116 L 110 77 L 116 86 H 4 L 10 77 Z" />
+          <text x="60" y="81.5" class="stamp-free" text-anchor="middle">free</text>
+        </svg>
+      </div>
 
       <h1 class="press-name">shoogy</h1>
+      <p class="press-tagline">real music by a real human.</p>
       <p class="press-lead">shoogy, yuval greenshpan, is a 32-year-old musician who writes about the fine line between despair and hope.</p>
 
       <div class="press-section">
@@ -437,7 +453,6 @@
         <h2>also by shoogy</h2>
         <p><a href="https://open.spotify.com/track/49jowwOUml5zsofsT4SIDh" target="_blank" rel="noopener">tears of goodbye ↗</a>, single, featured in netflix's <em>bad boy</em></p>
       </div>
-
     </div>
   </section>
 
@@ -454,10 +469,10 @@
     </div>
   </div>
 
-  <script src="lyrics.js?v=20261210j"></script>
-  <script src="lyrics-timing.js?v=20261210j"></script>
-  <script src="script.js?v=20261210j"></script>
-  <script src="head-turn.js?v=20261210j"></script>
-  <script type="module" src="listeners.js?v=20261210j"></script>
+  <script src="lyrics.js?v=20261211g"></script>
+  <script src="lyrics-timing.js?v=20261211g"></script>
+  <script src="script.js?v=20261211g"></script>
+  <script src="head-turn.js?v=20261211g"></script>
+  <script type="module" src="listeners.js?v=20261211g"></script>
 </body>
 </html>

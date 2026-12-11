@@ -32,8 +32,6 @@ const yotamWindow = document.querySelector("#yotam-window");
 const yotamWindowFrame = yotamWindow.querySelector(".credits-window-frame");
 const yotamWindowClose = document.querySelector("#yotam-window-close");
 const bioButton = document.querySelector("#bio-button");
-const bioWindow = document.querySelector("#bio-window");
-const bioWindowFrame = bioWindow.querySelector(".credits-window-frame");
 const contactButton = document.querySelector("#contact-button");
 const contactWindow = document.querySelector("#contact-window");
 const contactWindowFrame = contactWindow.querySelector(".credits-window-frame");
@@ -99,6 +97,20 @@ const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 const clickContext = AudioContextClass ? new AudioContextClass() : null;
 let clickBuffer = null;
 
+// ---------- Master volume: music, clicks and Fred together ----------
+let masterVolume = 1;
+try {
+  const saved = parseFloat(localStorage.getItem("masterVolume"));
+  if (Number.isFinite(saved)) masterVolume = Math.min(1, Math.max(0, saved));
+} catch (error) { /* storage blocked */ }
+
+// Clicks and Fred go through this, so one knob sets them all.
+const masterGain = clickContext ? clickContext.createGain() : null;
+if (masterGain) {
+  masterGain.gain.value = masterVolume;
+  masterGain.connect(clickContext.destination);
+}
+
 if (clickContext) {
   fetch("audio/click.wav")
     .then((response) => response.arrayBuffer())
@@ -134,10 +146,11 @@ function playClickSound() {
   if (soundEngineReady(clickBuffer)) {
     const source = clickContext.createBufferSource();
     source.buffer = clickBuffer;
-    source.connect(clickContext.destination);
+    source.connect(masterGain);
     source.start();
   } else {
     clickElement.currentTime = 0;
+    clickElement.volume = masterVolume;
     clickElement.play().catch(() => {});
   }
 }
@@ -187,7 +200,6 @@ let lastHead = CLOCHE_HEADS[0];
 const voiceBuffers = [];
 let nextTake = 0;
 let voiceSource = null;
-let volumeBeforeVoice = null; // music volume to return to after speaking
 
 if (clickContext) {
   VOICE_FILES.forEach((file, i) => {
@@ -208,14 +220,20 @@ function revealNewHead() {
 // Load every face and the closed lid up front, so swaps are instant.
 ["images/cloche-closed.png", ...CLOCHE_HEADS].forEach((src) => { new Image().src = src; });
 
+// Music plays at the master volume, and quieter while Fred speaks.
+let musicDucked = false;
+function applyMusicVolume() {
+  audioPlayer.volume = masterVolume * (musicDucked ? 0.3 : 1);
+}
+
 function duckMusic() {
-  if (volumeBeforeVoice === null) volumeBeforeVoice = audioPlayer.volume;
-  audioPlayer.volume = Math.min(volumeBeforeVoice, 0.3);
+  musicDucked = true;
+  applyMusicVolume();
 }
 
 function restoreMusicVolume() {
-  if (volumeBeforeVoice !== null) audioPlayer.volume = volumeBeforeVoice;
-  volumeBeforeVoice = null;
+  musicDucked = false;
+  applyMusicVolume();
 }
 
 // take: which recording to play; without one, cloche clicks alternate.
@@ -237,7 +255,7 @@ function speakLine(take = null) {
   if (soundEngineReady(voiceBuffer)) {
     const source = clickContext.createBufferSource();
     source.buffer = voiceBuffer;
-    source.connect(clickContext.destination);
+    source.connect(masterGain);
     source.onended = () => {
       if (voiceSource === source) voiceSource = null;
       restoreMusicVolume();
@@ -247,6 +265,7 @@ function speakLine(take = null) {
   } else {
     // Backup: play the file the same way the songs play.
     const voice = new Audio(VOICE_FILES[take]);
+    voice.volume = masterVolume;
     voice.onended = voice.onerror = restoreMusicVolume;
     voice.play().catch(restoreMusicVolume);
   }
@@ -317,6 +336,7 @@ function clocheSurprise() {
 
 
 albumImageButton.addEventListener("click", () => {
+  albumImageButton.classList.add("was-tapped"); // phones: stop the breathing glow hint
   albumImageButton.classList.remove("is-bumped");
   requestAnimationFrame(() => albumImageButton.classList.add("is-bumped"));
   setTimeout(() => albumImageButton.classList.remove("is-bumped"), 100);
@@ -358,9 +378,18 @@ function closePopup(container, frame) {
   );
 }
 
+// On phones the open windows move up by the player's height, so the player
+// at the bottom never covers them.
+function updatePlayerSpace() {
+  const space = artPlayer.hidden ? 0 : artPlayerFrame.offsetHeight + 24;
+  document.documentElement.style.setProperty("--player-space", `${space}px`);
+}
+window.addEventListener("resize", updatePlayerSpace);
+
 function showArtPlayer(title) {
   artPlayerTrack.textContent = title.toLowerCase();
   openPopup(artPlayer);
+  updatePlayerSpace();
 }
 
 function setArtPlayerPlaying(isPlaying) {
@@ -618,13 +647,110 @@ function makeDraggable(container, frame, excludeSelector) {
 }
 
 makeDraggable(artPlayer, artPlayerFrame, ".art-player-btn, .art-player-seek, .art-player-close");
+
+// ---------- Volume knob ----------
+// Turns from -135° (0) to +135° (11), like an amp knob. The setting is remembered.
+const knob = document.querySelector("#volume-knob");
+const knobBody = document.querySelector("#knob-body");
+const KNOB_SWEEP = 270;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+(function drawKnob() {
+  const scale = document.querySelector("#knob-scale");
+  const grip = document.querySelector("#knob-grip");
+  const point = (angle, r) => {
+    const rad = ((angle - 90) * Math.PI) / 180;
+    return [70 + r * Math.cos(rad), 70 + r * Math.sin(rad)];
+  };
+  const line = (parent, [x1, y1], [x2, y2], cls) => {
+    const el = document.createElementNS(SVG_NS, "line");
+    Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => el.setAttribute(k, v.toFixed(2)));
+    if (cls) el.setAttribute("class", cls);
+    parent.appendChild(el);
+  };
+  // Scale around the knob: numbers 0-11, with small ticks in between.
+  for (let i = 0; i <= 22; i++) {
+    const angle = -KNOB_SWEEP / 2 + (KNOB_SWEEP * i) / 22;
+    const major = i % 2 === 0;
+    line(scale, point(angle, 44), point(angle, major ? 50 : 47), major ? "knob-tick is-major" : "knob-tick");
+    if (major) {
+      const [x, y] = point(angle, 59);
+      const text = document.createElementNS(SVG_NS, "text");
+      text.setAttribute("x", x.toFixed(2));
+      text.setAttribute("y", (y + 3).toFixed(2));
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("class", "knob-number");
+      text.textContent = String(i / 2);
+      scale.appendChild(text);
+    }
+  }
+  // Knurled grip around the edge of the knob.
+  for (let i = 0; i < 36; i++) line(grip, point(i * 10, 31), point(i * 10, 37));
+})();
+
+function setMasterVolume(value) {
+  masterVolume = Math.min(1, Math.max(0, value));
+  if (masterGain) masterGain.gain.value = masterVolume;
+  applyMusicVolume();
+  knobBody.style.transform = `rotate(${-KNOB_SWEEP / 2 + KNOB_SWEEP * masterVolume}deg)`;
+  const notch = Math.round(masterVolume * 110) / 10;
+  knob.setAttribute("aria-valuenow", String(notch));
+  knob.setAttribute("aria-valuetext", masterVolume === 0 ? "off" : `${notch} of 11`);
+  try { localStorage.setItem("masterVolume", String(masterVolume)); } catch (error) { /* storage blocked */ }
+}
+setMasterVolume(masterVolume);
+
+// Drag up (or right) to turn it up, down (or left) to turn it down.
+knob.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  knob.focus({ preventScroll: true });
+  knob.setPointerCapture(event.pointerId);
+  knob.classList.add("is-turning");
+  const startY = event.clientY;
+  const startX = event.clientX;
+  const startVolume = masterVolume;
+  const onMove = (moveEvent) => {
+    const moved = (startY - moveEvent.clientY) + (moveEvent.clientX - startX);
+    setMasterVolume(startVolume + moved / 180);
+  };
+  const onUp = () => {
+    knob.classList.remove("is-turning");
+    knob.removeEventListener("pointermove", onMove);
+    knob.removeEventListener("pointerup", onUp);
+    knob.removeEventListener("pointercancel", onUp);
+  };
+  knob.addEventListener("pointermove", onMove);
+  knob.addEventListener("pointerup", onUp);
+  knob.addEventListener("pointercancel", onUp);
+});
+
+knob.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  setMasterVolume(masterVolume - event.deltaY / 600);
+}, { passive: false });
+
+knob.addEventListener("keydown", (event) => {
+  const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 2, PageDown: -2 }[event.key];
+  if (step) setMasterVolume(masterVolume + step / 22);
+  else if (event.key === "Home") setMasterVolume(0);
+  else if (event.key === "End") setMasterVolume(1);
+  else return;
+  event.preventDefault();
+});
+
+// iPhones and iPads ignore a website's music volume (only their own buttons work),
+// so the knob would do nothing there: hide it.
+(function hideKnobWhereVolumeIsLocked() {
+  const probe = new Audio();
+  probe.volume = 0.5;
+  if (probe.volume !== 0.5) document.querySelector("#volume-knob-wrap").hidden = true;
+})();
 makeDraggable(creditsWindow, creditsWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(celloWindow, celloWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(roeeWindow, roeeWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(yotamWindow, yotamWindowFrame, ".credits-window-close, .head-turn");
 makeDraggable(lyricsWindow, lyricsWindowFrame, "button, .lyrics-text");
 makeDraggable(contactWindow, contactWindowFrame, "button, a");
-makeDraggable(bioWindow, bioWindowFrame, "button");
 
 mysteryWindowClose.addEventListener("click", () => {
   closePopup(mysteryWindow, mysteryWindowFrame);
@@ -808,18 +934,8 @@ lyricsWindowClose.addEventListener("click", () => {
   closePopup(lyricsWindow, lyricsWindowFrame);
 });
 
-// ---------- Bio window: short bio, with the way into "more about shoogy" ----------
+// ---------- Bio: goes straight to "more about shoogy" ----------
 bioButton.addEventListener("click", () => {
-  if (bioWindow.hidden) openPopup(bioWindow);
-  else closePopup(bioWindow, bioWindowFrame);
-});
-
-document.querySelector("#bio-window-close").addEventListener("click", () => {
-  closePopup(bioWindow, bioWindowFrame);
-});
-
-document.querySelector("#bio-press").addEventListener("click", () => {
-  closePopup(bioWindow, bioWindowFrame);
   location.hash = "about";
 });
 
@@ -863,6 +979,7 @@ artPlayerClose.addEventListener("click", () => {
   setArtPlayerPlaying(false);
   updateArtPlayerSeek();
   closePopup(artPlayer, artPlayerFrame);
+  document.documentElement.style.setProperty("--player-space", "0px");
 });
 
 // ---------- Song links: shoogymusic.com/#honeybees ----------
