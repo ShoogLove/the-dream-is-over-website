@@ -282,67 +282,6 @@ h1 {
   30% { background: rgba(255, 255, 255, 0.25); }
 }
 
-/* Master volume knob, drawn like a hardware amp knob (it goes to 11). */
-.volume-knob-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 26px auto 0;
-}
-
-.volume-knob-wrap[hidden] {
-  display: none;
-}
-
-.volume-knob {
-  width: 128px;
-  height: 128px;
-  cursor: ns-resize;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  outline: none;
-}
-
-.volume-knob svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.volume-knob .knob-tick { stroke: var(--foreground); stroke-width: 1.2; }
-.volume-knob .knob-tick.is-major { stroke-width: 2; }
-.volume-knob .knob-number { fill: var(--foreground); font-size: 9px; font-family: inherit; }
-.volume-knob .knob-rim { fill: var(--background); stroke: var(--foreground); stroke-width: 2; }
-.volume-knob .knob-grip line { stroke: var(--foreground); stroke-width: 1.2; }
-.volume-knob .knob-cap { fill: var(--background); stroke: var(--foreground); stroke-width: 1; }
-.volume-knob .knob-pointer { stroke: var(--foreground); stroke-width: 3; stroke-linecap: square; }
-
-.volume-knob .knob-body {
-  transform-origin: 70px 70px;
-  transition: filter 0.3s ease-out;
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0));
-}
-
-.volume-knob:focus-visible .knob-body,
-.volume-knob.is-turning .knob-body {
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
-}
-
-@media (hover: hover) {
-  .volume-knob:hover .knob-body {
-    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
-  }
-}
-
-.volume-knob-label {
-  margin-top: 2px;
-  font-size: 12px;
-  letter-spacing: 0.2em;
-  opacity: 0.8;
-}
-
 .listeners {
   width: fit-content;
   margin: 24px auto 0;
