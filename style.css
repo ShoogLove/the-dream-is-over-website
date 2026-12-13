@@ -1376,7 +1376,7 @@ body.press-open {
 
 .cookie-art {
   flex: none;
-  width: 58px;
+  width: 66px;
   height: auto;
   filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.3));
   animation: cookie-roll 0.7s ease-out;

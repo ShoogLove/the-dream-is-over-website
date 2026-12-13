@@ -64,7 +64,7 @@
     bar.setAttribute("role", "region");
     bar.setAttribute("aria-label", "cookies");
     bar.innerHTML =
-      '<img class="cookie-art" src="images/cookie.svg" alt="" draggable="false">' +
+      '<img class="cookie-art" src="images/cookie.webp" alt="" draggable="false">' +
       '<div class="cookie-body">' +
       '<span>this site uses cookies to see what you like.</span>' +
       '<div class="cookie-actions">' +
