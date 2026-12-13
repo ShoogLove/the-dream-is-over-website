@@ -1352,3 +1352,86 @@ body.press-open {
     max-height: calc(100vh - var(--player-space, 0px) - 120px);
   }
 }
+
+/* Cookie notice: a bitten cookie and one quiet line, above the player. */
+.cookie-notice {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + var(--player-space, 0px));
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--foreground);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12px;
+  transform: translateX(-50%);
+  animation: cookie-in 0.4s ease-out;
+  transition: opacity 0.3s ease-out;
+}
+
+.cookie-art {
+  flex: none;
+  width: 58px;
+  height: auto;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.3));
+  animation: cookie-roll 0.7s ease-out;
+  transition: transform 0.3s ease-out;
+}
+
+.cookie-notice:hover .cookie-art {
+  transform: rotate(-12deg);
+}
+
+.cookie-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cookie-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cookie-notice.is-leaving {
+  opacity: 0;
+}
+
+.cookie-notice button {
+  padding: 5px 10px;
+  border: 1px solid var(--foreground);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  cursor: inherit;
+}
+
+.cookie-notice button[data-answer="no"] {
+  border-color: transparent;
+  text-decoration: underline;
+  opacity: 0.75;
+}
+
+@media (hover: hover) {
+  .cookie-notice button:hover {
+    background: var(--foreground);
+    color: var(--background);
+    opacity: 1;
+  }
+}
+
+@keyframes cookie-roll {
+  from { transform: translateX(-24px) rotate(-200deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes cookie-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
