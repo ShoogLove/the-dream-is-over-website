@@ -1215,6 +1215,11 @@ body.press-open {
   text-align: right;
 }
 
+/* Mix and master, a little apart under the credits list. */
+.press-section .press-mix {
+  margin-top: 16px;
+}
+
 @media (max-width: 480px) {
   .press-name {
     font-size: 32px;
