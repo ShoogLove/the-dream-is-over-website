@@ -988,10 +988,19 @@ if ("mediaSession" in navigator) {
 // (#press also still works, for links already sent out.)
 const ABOUT_LINKS = ["#about", "#press"];
 const pressRoom = document.querySelector("#press-room");
+const pressPhoto = pressRoom.querySelector(".press-photo");
+let pressHideTimer = null;
+
+// Fetch the bio photo quietly once the album page is ready, so it's there when the bio opens.
+window.addEventListener("load", () => { pressPhoto.loading = "eager"; });
 
 function openPressRoom() {
+  clearTimeout(pressHideTimer); // reopened while still fading out
   pressRoom.hidden = false;
   pressRoom.scrollTop = 0;
+  // The page scrollbar disappears while the bio is open: keep its space, so nothing shifts.
+  const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+  if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`;
   document.body.classList.add("press-open");
   requestAnimationFrame(() => pressRoom.classList.add("is-visible"));
 }
@@ -1000,7 +1009,9 @@ function closePressRoom() {
   if (pressRoom.hidden) return;
   pressRoom.classList.remove("is-visible");
   document.body.classList.remove("press-open");
-  setTimeout(() => { pressRoom.hidden = true; }, 300);
+  document.body.style.paddingRight = "";
+  clearTimeout(pressHideTimer);
+  pressHideTimer = setTimeout(() => { pressRoom.hidden = true; }, 300);
   if (ABOUT_LINKS.includes(location.hash.toLowerCase())) setSongLink(activeTrack);
 }
 
