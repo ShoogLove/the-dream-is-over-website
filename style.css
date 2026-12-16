@@ -1214,9 +1214,11 @@ body.press-open {
   text-align: right;
 }
 
-/* Mix and master, a little apart under the credits list. */
+/* Sound credits (recording, mix, master), under a thin dotted line below the players. */
 .press-section .press-mix {
-  margin-top: 16px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dotted var(--foreground);
 }
 
 @media (max-width: 480px) {
