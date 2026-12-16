@@ -1211,10 +1211,6 @@ body.press-open {
   padding: 3px 0;
 }
 
-.press-list li > span:first-child {
-  opacity: 0.7;
-}
-
 .press-list li > :last-child {
   text-align: right;
 }
