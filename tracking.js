@@ -64,6 +64,7 @@
     bar.setAttribute("role", "region");
     bar.setAttribute("aria-label", "cookies");
     bar.innerHTML =
+      '<button class="credits-window-close" type="button" aria-label="Close cookie notice">×</button>' +
       '<img class="cookie-art" src="images/cookie.webp" alt="" draggable="false">' +
       '<div class="cookie-body">' +
       '<span>this site uses cookies to see what you like.</span>' +
@@ -74,18 +75,20 @@
     bar.addEventListener("click", (event) => {
       const button = event.target.closest("button");
       if (!button) return;
-      answer = button.dataset.answer;
-      save(CONSENT_KEY, answer);
+      // × only closes the notice: it is not an answer, so nothing is saved or changed.
+      answer = button.dataset.answer || null;
+      if (answer) save(CONSENT_KEY, answer);
       if (answer === "yes") {
         if (window.fbq && !pixelOn) { fbq("consent", "grant"); pixelOn = true; }
         loadPixel();
-      } else {
+      } else if (answer === "no") {
         stopPixel();
       }
       bar.classList.add("is-leaving");
       setTimeout(() => bar.remove(), 300);
     });
     document.body.appendChild(bar);
+    makeDraggable(bar, bar, "button"); // from script.js, same as the other windows
   }
 
   // ---------- What gets tracked ----------
