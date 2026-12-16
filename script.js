@@ -142,10 +142,38 @@ function playClickSound() {
 
 document.addEventListener("click", playClickSound);
 
+// "play" turns into "pause" like on a typewriter: rub out the old letters, type the new ones.
+const TYPE_MS = 45; // time per letter
+const typingTimers = new Map(); // status element -> timer
+
+function typeStatus(track, word) {
+  const el = track.querySelector(".track-status");
+  if ((el.dataset.word || el.textContent) === word) return;
+  el.dataset.word = word;
+  clearTimeout(typingTimers.get(el));
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.textContent = word;
+    return;
+  }
+
+  const step = () => {
+    const now = el.textContent.replace("_", "");
+    if (now === word) {
+      el.textContent = word;
+      return;
+    }
+    const next = word.startsWith(now) ? word.slice(0, now.length + 1) : now.slice(0, -1);
+    el.textContent = next === word ? word : `${next}_`;
+    if (next !== word) typingTimers.set(el, setTimeout(step, TYPE_MS));
+  };
+  typingTimers.set(el, setTimeout(step, TYPE_MS));
+}
+
 function resetTrackButtons() {
   tracks.forEach((track) => {
     track.classList.remove("is-playing");
-    track.querySelector(".track-status").textContent = "play";
+    typeStatus(track, "play");
   });
 }
 
@@ -458,7 +486,7 @@ async function playTrack(track, { animate = true } = {}) {
   if (activeTrack === track && !audioPlayer.paused) {
     audioPlayer.pause();
     track.classList.remove("is-playing");
-    track.querySelector(".track-status").textContent = "play";
+    typeStatus(track, "play");
     setArtPlayerPlaying(false);
     return;
   }
@@ -470,7 +498,7 @@ async function playTrack(track, { animate = true } = {}) {
 
   activeTrack = track;
   track.classList.add("is-playing");
-  track.querySelector(".track-status").textContent = "pause";
+  typeStatus(track, "pause");
   if (!lyricsWindow.hidden) showLyrics(title);
   showArtPlayer(title);
   setSongLink(track);
@@ -502,7 +530,6 @@ function warmTrack(track) {
 
 tracks.forEach((track) => {
   track.addEventListener("click", () => {
-    bumpButton(track.querySelector(".track-status"));
     playTrack(track);
   });
   track.addEventListener("pointerenter", () => warmTrack(track));
@@ -908,14 +935,14 @@ function openSongLink() {
 audioPlayer.addEventListener("pause", () => {
   if (!activeTrack || audioPlayer.ended) return;
   activeTrack.classList.remove("is-playing");
-  activeTrack.querySelector(".track-status").textContent = "play";
+  typeStatus(activeTrack, "play");
   setArtPlayerPlaying(false);
 });
 
 audioPlayer.addEventListener("play", () => {
   if (!activeTrack) return;
   activeTrack.classList.add("is-playing");
-  activeTrack.querySelector(".track-status").textContent = "pause";
+  typeStatus(activeTrack, "pause");
   setArtPlayerPlaying(true);
 });
 

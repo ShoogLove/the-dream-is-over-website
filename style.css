@@ -251,18 +251,16 @@ h1 {
 
 .track-status {
   display: inline-block;
+  width: 5ch; /* room for "pause", so nothing moves while the word is retyped */
+  white-space: nowrap;
   text-transform: lowercase;
   transition: transform 0.15s ease;
 }
 
-/* PLAY grows a little on hover and does the player's bump when clicked. */
+/* PLAY grows a little on hover; on click the word is retyped (typeStatus in script.js). */
 .track:hover .track-status,
 .track:focus-visible .track-status {
   transform: scale(1.12);
-}
-
-.track .track-status.is-bumped {
-  transform: scale(0.85) rotate(15deg);
 }
 
 .track-time {
@@ -439,15 +437,16 @@ footer {
   color: var(--foreground);
 }
 
-/* Quick "bump" when the play or shuffle button is clicked. */
-.art-player-play,
-.art-player-shuffle {
-  transition: transform 0.15s ease-out;
-}
-
+/* The play and shuffle buttons go down like a typewriter key: inked for a moment. */
 .art-player-play.is-bumped,
 .art-player-shuffle.is-bumped {
-  transform: scale(0.85) rotate(15deg);
+  background-color: var(--foreground);
+  color: var(--background);
+  transform: translateY(2px);
+}
+
+.art-player-play.is-bumped::before {
+  --foreground: var(--background);
 }
 
 .art-player-seek {
