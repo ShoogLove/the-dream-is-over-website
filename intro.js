@@ -37,7 +37,7 @@
 
   // The bar moves in uneven jumps, the way real loading bars did.
   const STEPS = [0, 8, 16, 28, 36, 44, 56, 64, 76, 84, 92, 100];
-  const timers = STEPS.map((value, i) => setTimeout(() => {
+  STEPS.forEach((value, i) => setTimeout(() => {
     percent.textContent = `${value}%`;
     fill.style.width = `${value}%`;
     message.textContent = SONGS[Math.min(i, SONGS.length - 1)];
@@ -45,18 +45,13 @@
       document.querySelector("#intro-loading").textContent = "ready.";
       message.textContent = "the dream is over.";
       image.src = "images/cloche-open-smiling.png";
-      timers.push(setTimeout(close, END_MS));
+      setTimeout(close, END_MS);
     }
   }, (LENGTH_MS * i) / (STEPS.length - 1)));
 
   function close() {
-    timers.forEach(clearTimeout);
-    document.removeEventListener("keydown", close);
     intro.remove();
     document.documentElement.classList.remove("intro-open");
     try { sessionStorage.setItem("introSeen", "yes"); } catch (e) { /* storage blocked */ }
   }
-
-  intro.addEventListener("click", close);
-  document.addEventListener("keydown", close);
 })();

@@ -22,10 +22,10 @@
   <link rel="icon" type="image/png" href="images/cover-192.png?v=3">
   <link rel="apple-touch-icon" href="images/cover-192.png?v=3">
   <!-- ?v= is the version: change it on every update so phones load the new files. -->
-  <link rel="stylesheet" href="style.css?v=20261217k">
+  <link rel="stylesheet" href="style.css?v=20261217x">
 </head>
 <body>
-  <!-- The loading card: shows once per visit, not for song or bio links. Click anywhere to skip.
+  <!-- The loading card: shows once per visit, not for song or bio links. It can't be skipped.
        To see it again: add ?intro to the address. It runs from intro.js. -->
   <div class="intro" id="intro" hidden aria-hidden="true">
     <div class="intro-card">
@@ -41,10 +41,7 @@
       </div>
     </div>
   </div>
-  <script src="intro.js?v=20261217k"></script>
-
-  <!-- Stuck at 4:04 in the morning; runs backwards while a song plays (script.js). -->
-  <p class="dream-clock" id="dream-clock" aria-hidden="true">4:04 am</p>
+  <script src="intro.js?v=20261217x"></script>
 
   <main class="site">
     <header class="album-header">
@@ -59,8 +56,10 @@
         >
       </button>
 
+      <p class="listeners" hidden>people listening right now: <span id="listener-count"></span></p>
     </header>
 
+    <div class="songs-box">
     <section class="playlist" aria-label="Album track list">
       <button class="track" type="button"
         data-title="Wishful Thinking"
@@ -164,11 +163,9 @@
         <span class="track-status">play</span>
       </button>
     </section>
+    </div>
 
-    <p class="listeners" hidden>
-      people listening right now: <span id="listener-count"></span>
-    </p>
-
+    <!-- The dock: always at the bottom of the screen. -->
     <nav class="site-menu" aria-label="Album information">
       <button type="button" id="bio-button">
         <img src="images/icon-bio.svg" alt="" draggable="false">
@@ -186,7 +183,7 @@
       </button>
 
       <!-- Snake game hidden for now. To bring it back, remove these comment marks
-           and change grid-template-columns in .site-menu (style.css) to repeat(4, 1fr).
+           and change grid-template-columns in .site-menu (style.css) to repeat(4, 84px).
       <a href="snake-game.html" target="_blank" rel="noopener" id="game-button">
         <img src="images/icon-game.svg" alt="" draggable="false">
         <span>shoogsnake</span>
@@ -195,10 +192,6 @@
     </nav>
 
     <audio id="audio-player" preload="metadata"></audio>
-
-    <footer>
-      <p>© 2026 shoogy</p>
-    </footer>
 
     <!-- Hidden until the cloche is clicked 3 times; then it flies into the headline. -->
     <button
@@ -398,8 +391,9 @@
   <!-- "More about shoogy" page (press info). Opens from the bio window or with shoogymusic.com/#about -->
   <section class="press-room" id="press-room" hidden aria-label="More about Shoogy">
     <div class="press-inner">
-      <div class="press-top">
-        <button class="press-close" id="press-close" type="button">← back to the album</button>
+      <div class="press-top" id="press-top">
+        <span>bio.txt</span>
+        <button class="press-close" id="press-close" type="button" aria-label="Close bio">×</button>
       </div>
 
       <div class="press-photo-wrap">
@@ -465,11 +459,11 @@
     </div>
   </div>
 
-  <script src="lyrics.js?v=20261217k"></script>
-  <script src="lyrics-timing.js?v=20261217k"></script>
-  <script src="script.js?v=20261217k"></script>
-  <script src="head-turn.js?v=20261217k"></script>
-  <script src="tracking.js?v=20261217k"></script>
-  <script type="module" src="listeners.js?v=20261217k"></script>
+  <script src="lyrics.js?v=20261217x"></script>
+  <script src="lyrics-timing.js?v=20261217x"></script>
+  <script src="script.js?v=20261217x"></script>
+  <script src="head-turn.js?v=20261217x"></script>
+  <script src="tracking.js?v=20261217x"></script>
+  <script type="module" src="listeners.js?v=20261217x"></script>
 </body>
 </html>

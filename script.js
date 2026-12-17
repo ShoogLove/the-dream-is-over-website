@@ -349,8 +349,22 @@ albumImageButton.addEventListener("click", () => {
   */
 });
 
+// The window that was opened or touched last sits on top.
+let topWindow = 60;
+function bringToFront(container) {
+  if (container === artPlayer || Number(container.style.zIndex) === topWindow) return;
+  if (topWindow >= 180) { // start the count again, keeping the order
+    const open = [...document.querySelectorAll(".credits-window, .mystery-window, .press-room")];
+    open.sort((a, b) => a.style.zIndex - b.style.zIndex);
+    topWindow = 60;
+    open.forEach((win) => { win.style.zIndex = ++topWindow; });
+  }
+  container.style.zIndex = ++topWindow;
+}
+
 function openPopup(container) {
   if (container.hidden) {
+    bringToFront(container);
     container.hidden = false;
     requestAnimationFrame(() => container.classList.add("is-visible"));
   }
@@ -370,8 +384,8 @@ function closePopup(container, frame) {
 // On phones the open windows move up by the player's height, so the player
 // at the bottom never covers them.
 function updatePlayerSpace() {
-  // On wide screens the player sits beside the songs, so nothing has to make room for it.
-  const beside = window.matchMedia("(min-width: 1240px)").matches;
+  // With two columns the player sits under the drawing, so nothing has to make room for it.
+  const beside = window.matchMedia("(min-width: 1000px)").matches;
   const space = artPlayer.hidden || beside ? 0 : artPlayerFrame.offsetHeight + 24;
   document.documentElement.style.setProperty("--player-space", `${space}px`);
 }
@@ -829,7 +843,8 @@ lyricsWindowClose.addEventListener("click", () => {
 
 // ---------- Bio: goes straight to "more about shoogy" ----------
 bioButton.addEventListener("click", () => {
-  location.hash = "about";
+  if (pressRoom.hidden) location.hash = "about";
+  else closePressRoom();
 });
 
 // ---------- Contact window ----------
@@ -925,19 +940,6 @@ audioPlayer.addEventListener("play", () => {
   setArtPlayerPlaying(true);
 });
 
-// ---------- The clock in the corner ----------
-// Always 4:04 am. While a song plays it runs backwards, a minute every second.
-const dreamClock = document.querySelector("#dream-clock");
-let dreamMinutes = 4 * 60 + 4;
-
-setInterval(() => {
-  if (audioPlayer.paused) return;
-  dreamMinutes = (dreamMinutes + 24 * 60 - 1) % (24 * 60);
-  const hours = Math.floor(dreamMinutes / 60);
-  const minutes = String(dreamMinutes % 60).padStart(2, "0");
-  dreamClock.textContent = `${hours % 12 || 12}:${minutes} ${hours < 12 ? "am" : "pm"}`;
-}, 1000);
-
 // ---------- Lock screen, headphone and car controls ----------
 const ALBUM_ART = [
   { src: "images/cover-512.png?v=3", sizes: "512x512", type: "image/png" },
@@ -1017,18 +1019,13 @@ function openPressRoom() {
   clearTimeout(pressHideTimer); // reopened while still fading out
   pressRoom.hidden = false;
   pressRoom.scrollTop = 0;
-  // The page scrollbar disappears while the bio is open: keep its space, so nothing shifts.
-  const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-  if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`;
-  document.body.classList.add("press-open");
+  bringToFront(pressRoom);
   requestAnimationFrame(() => pressRoom.classList.add("is-visible"));
 }
 
 function closePressRoom() {
   if (pressRoom.hidden) return;
   pressRoom.classList.remove("is-visible");
-  document.body.classList.remove("press-open");
-  document.body.style.paddingRight = "";
   clearTimeout(pressHideTimer);
   pressHideTimer = setTimeout(() => { pressRoom.hidden = true; }, 300);
   if (ABOUT_LINKS.includes(location.hash.toLowerCase())) setSongLink(activeTrack);
@@ -1047,6 +1044,13 @@ window.addEventListener("hashchange", checkPressLink);
 document.querySelector("#press-close").addEventListener("click", closePressRoom);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closePressRoom();
+});
+
+makeDraggable(pressRoom, document.querySelector("#press-top"), "button");
+
+// ---------- Windows: the one touched last comes to the front ----------
+document.querySelectorAll(".credits-window, .mystery-window, .press-room").forEach((win) => {
+  win.addEventListener("pointerdown", () => bringToFront(win));
 });
 
 checkPressLink();

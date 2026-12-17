@@ -1,4 +1,6 @@
 :root {
+  --dock: 92px; /* height of the dock */
+  --bottom: calc(var(--dock) + var(--player-space, 0px)); /* dock + player: windows stay clear of both */
   --background: #01086a;
   --foreground: #ffffff;
 }
@@ -9,6 +11,7 @@
 
 html {
   background: var(--background);
+  scrollbar-color: var(--foreground) var(--background);
   cursor: url("images/cursor-glove.png") 0 0, pointer;
 }
 
@@ -87,7 +90,7 @@ button {
   width: min(100% - 28px, 560px);
   margin: 0 auto;
   /* Room at the end so the player never covers the bottom of the page. */
-  padding: 34px 0 calc(26px + var(--player-space, 0px));
+  padding: 34px 0 calc(26px + var(--bottom));
 }
 
 .album-header {
@@ -284,11 +287,6 @@ h1 {
 }
 
 .listeners {
-  width: fit-content;
-  margin: 24px auto 0;
-  padding: 7px 10px;
-  border: 1px solid var(--foreground);
-  font-size: 12px;
   text-transform: lowercase;
 }
 
@@ -340,8 +338,8 @@ footer {
 .art-player {
   position: fixed;
   left: 50%;
-  bottom: 16px;
-  z-index: 40;
+  bottom: calc(var(--dock) + 14px);
+  z-index: 190; /* above every window, so the music can always be stopped */
   width: min(300px, calc(100vw - 24px));
   transform: translateX(-50%);
   pointer-events: none;
@@ -349,21 +347,6 @@ footer {
 
 .art-player.is-visible {
   pointer-events: auto;
-}
-
-/* Wide screens: the player opens beside the song list instead of at the bottom. */
-@media (min-width: 1240px) {
-  .art-player {
-    left: calc(50% + 304px); /* half the 560px column + a gap */
-    top: 50%;
-    bottom: auto;
-    transform: translateY(-50%);
-  }
-}
-
-/* Keep the player on top of the bio page, so the music can be stopped there too. */
-body:has(.press-room:not([hidden])) .art-player {
-  z-index: 110;
 }
 
 .art-player-frame {
@@ -836,7 +819,7 @@ body:has(.press-room:not([hidden])) .art-player {
 @media (max-width: 720px) {
   #credits-window {
     width: min(340px, calc(100vw - 32px));
-    top: calc(50% - 88px - var(--player-space, 0px) / 2);
+    top: calc(50% - 88px - var(--bottom) / 2);
   }
 
   #credits-window .credits-window-frame {
@@ -857,7 +840,7 @@ body:has(.press-room:not([hidden])) .art-player {
   #yotam-window,
   #roee-window {
     width: calc((100vw - 28px) / 3);
-    top: calc(50% + 24px - var(--player-space, 0px) / 2);
+    top: calc(50% + 24px - var(--bottom) / 2);
   }
 
   #cello-window { left: calc(50% - (100vw - 28px) / 3 - 6px); }
@@ -907,7 +890,7 @@ body:has(.press-room:not([hidden])) .art-player {
   position: relative;
   text-transform: lowercase; /* site is all lowercase; lyrics.js keeps the original capitals */
   max-height: min(60vh, 520px);
-  overflow-y: auto;
+  overflow: hidden auto;
   padding-right: 6px;
   font-size: 13px;
   line-height: 1.6;
@@ -950,12 +933,12 @@ body:has(.press-room:not([hidden])) .art-player {
 
 @media (max-width: 720px) {
   .lyrics-window {
-    top: calc(50% - var(--player-space, 0px) / 2);
+    top: calc(50% - var(--bottom) / 2);
     width: calc(100vw - 20px);
   }
 
   .contact-window {
-    top: calc(50% - var(--player-space, 0px) / 2);
+    top: calc(50% - var(--bottom) / 2);
   }
 
   .lyrics-window .credits-window-frame {
@@ -963,7 +946,7 @@ body:has(.press-room:not([hidden])) .art-player {
   }
 
   .lyrics-text {
-    max-height: min(65vh, calc(100vh - var(--player-space, 0px) - 130px));
+    max-height: min(65vh, calc(100vh - var(--bottom) - 130px));
     padding-right: 0;
     font-size: 12px;
     letter-spacing: -0.03em;
@@ -1078,9 +1061,17 @@ body:has(.press-room:not([hidden])) .art-player {
 /* ---------- Hidden press room (#press) ---------- */
 .press-room {
   position: fixed;
-  inset: 0;
-  z-index: 100;
-  overflow-y: auto;
+  left: 50%;
+  top: 18px;
+  z-index: 50;
+  width: min(600px, calc(100vw - 16px));
+  height: calc(100vh - var(--dock) - 36px);
+  height: calc(100dvh - var(--dock) - 36px);
+  transform: translateX(-50%);
+  border: 1px solid var(--foreground);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   background: var(--background);
   color: var(--foreground);
   opacity: 0;
@@ -1092,32 +1083,31 @@ body:has(.press-room:not([hidden])) .art-player {
   opacity: 1;
 }
 
-body.press-open {
-  overflow: hidden;
-}
-
 .press-room a {
   color: var(--foreground);
   cursor: inherit;
 }
 
 .press-inner {
-  width: min(560px, calc(100% - 40px));
-  margin: 0 auto;
-  padding: 0 0 calc(72px + var(--player-space, 0px)); /* room for the player at the end */
+  --side: 20px;
+  padding: 0 var(--side) calc(72px + var(--bottom)); /* room for the player at the end */
 }
 
-/* Always on top while scrolling, so the way back is always in reach. */
+/* The title bar: stays while scrolling, and drags the window. */
 .press-top {
   position: sticky;
   top: 0;
   z-index: 3;
   display: flex;
   align-items: center;
-  margin-bottom: 28px;
-  padding: 16px 0 12px;
+  justify-content: space-between;
+  height: 26px;
+  margin: 0 calc(-1 * var(--side)) 24px; /* out to the window's edges */
+  padding-left: 8px;
   background: var(--background);
-  border-bottom: 1px dotted var(--foreground);
+  border-bottom: 1px solid var(--foreground);
+  font-size: 12px;
+  touch-action: none;
 }
 
 .press-tag {
@@ -1127,17 +1117,17 @@ body.press-open {
   opacity: 0.7;
 }
 
-/* "← back to the album" */
 .press-close {
-  padding: 8px 14px;
-  border: 1px solid var(--foreground);
+  width: 26px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--foreground);
   cursor: inherit;
   background: transparent;
   color: var(--foreground);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.2;
-  transition: background 0.15s ease, color 0.15s ease;
+  font-size: 14px;
+  line-height: 1;
 }
 
 .press-close:hover,
@@ -1311,7 +1301,7 @@ body.press-open {
   #yotam-window {
     --w: min(200px, calc((100vw - 40px) / 4));
     width: var(--w);
-    top: calc(50% - var(--player-space, 0px) / 2);
+    top: calc(50% - var(--bottom) / 2);
     transform: translate(-50%, -50%);
   }
 
@@ -1347,11 +1337,11 @@ body.press-open {
   }
 
   .lyrics-window {
-    top: calc(50% - var(--player-space, 0px) / 2);
+    top: calc(50% - var(--bottom) / 2);
   }
 
   .lyrics-text {
-    max-height: calc(100vh - var(--player-space, 0px) - 120px);
+    max-height: calc(100vh - var(--bottom) - 120px);
   }
 }
 
@@ -1359,8 +1349,8 @@ body.press-open {
 .cookie-notice {
   position: fixed;
   left: 50%;
-  bottom: calc(14px + var(--player-space, 0px));
-  z-index: 120;
+  bottom: calc(14px + var(--bottom));
+  z-index: 210;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1495,16 +1485,6 @@ body.press-open {
   }
 }
 
-/* The clock in the corner of the album page. */
-.dream-clock {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  margin: 0;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Phones: give the space kept for "pause" back to the song names. */
 @media (max-width: 480px) {
   .track-status {
@@ -1614,5 +1594,221 @@ html.intro-open {
     height: 190px;
     border-right: 0;
     border-bottom: 1px solid var(--foreground);
+  }
+}
+
+/* ---------- The desktop: bar on top, the songs in a box, dock at the bottom ---------- */
+.site {
+  width: min(100% - 12px, 600px);
+}
+
+/* The songs in their box. */
+.songs-box {
+  border: 1px solid var(--foreground);
+}
+
+.playlist {
+  border: 0;
+}
+
+.playlist .track-row:last-child {
+  border-bottom: 0;
+}
+
+/* Under the drawing. Pulled up over the empty edge of the picture. */
+.listeners {
+  position: relative;
+  margin: -44px 0 26px;
+  font-size: 15px;
+  text-align: center;
+  text-transform: lowercase;
+  pointer-events: none;
+}
+
+/* Computers: the page is fixed. Title, drawing and player on the left, the songs on
+   the right. In a very short window the songs scroll inside their box. */
+@media (min-width: 1000px) {
+  :root {
+    --room: calc(100vh - var(--dock)); /* height above the dock */
+    --w: min(100vw - 48px, 1040px); /* both columns together */
+    --left: calc(var(--w) * 0.42);
+    --box: 520px; /* the box with all 11 songs */
+  }
+
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .site {
+    display: grid;
+    grid-template-columns: var(--left) minmax(0, 1fr);
+    grid-template-rows: minmax(0, var(--box));
+    column-gap: 40px;
+    align-content: center;
+    width: var(--w);
+    height: var(--room);
+    padding: 12px 0;
+  }
+
+  .album-header {
+    align-self: center;
+    padding-bottom: 84px; /* the player opens here */
+  }
+
+  .album-header .album-image {
+    width: min(100%, 400px, calc((var(--room) - 160px) * 1.4));
+    margin: 4px auto 0;
+  }
+
+  .listeners {
+    margin: -22px 0 0;
+  }
+
+  .songs-box {
+    display: flex;
+    flex-direction: column;
+    align-self: center;
+    max-height: 100%;
+  }
+
+  .playlist {
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .art-player {
+    left: calc(50% - var(--w) / 2 + var(--left) / 2);
+    bottom: max(var(--dock) + 14px, var(--dock) + (var(--room) - var(--box)) / 2 + 4px);
+    width: min(300px, var(--left));
+  }
+}
+
+/* The dock: loose icons, like on an old desktop. */
+.site-menu {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  z-index: 200;
+  grid-template-columns: repeat(3, 84px);
+  gap: 14px;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.site-menu button,
+.site-menu a {
+  align-content: center;
+  gap: 6px;
+  height: calc(var(--dock) - 22px);
+  padding: 0;
+  font-size: 12px;
+}
+
+.site-menu img {
+  width: 36px;
+  height: 36px;
+}
+
+/* Pointed at, or its window is open: flips to white with blue lines, like the songs. */
+body:has(#press-room:not([hidden])) #bio-button,
+body:has(#contact-window:not([hidden])) #contact-button,
+body:has(#credits-window:not([hidden])) #credits-button,
+.site-menu button:focus-visible {
+  outline: 0;
+  background: var(--foreground);
+  color: var(--background);
+}
+
+body:has(#press-room:not([hidden])) #bio-button img,
+#bio-button:focus-visible img { content: var(--bio-blue); }
+body:has(#credits-window:not([hidden])) #credits-button img,
+#credits-button:focus-visible img { content: var(--credits-blue); }
+body:has(#contact-window:not([hidden])) #contact-button img,
+#contact-button:focus-visible img { content: var(--contact-blue); }
+
+@media (hover: hover) {
+  .site-menu button:hover {
+    outline: 0;
+    background: var(--foreground);
+    color: var(--background);
+  }
+
+  #bio-button:hover img { content: var(--bio-blue); }
+  #credits-button:hover img { content: var(--credits-blue); }
+  #contact-button:hover img { content: var(--contact-blue); }
+}
+
+/* The same icons as in images/, with blue lines. */
+:root {
+  --bio-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Cpath d='M4 24c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S10 33 4 24z'/%3E%3Ccircle cx='24' cy='24' r='6'/%3E %3C/g%3E%3Crect x='22' y='22' width='4' height='4' fill='%2301086a'/%3E%3C/svg%3E");
+  --credits-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Ccircle cx='24' cy='15' r='7'/%3E%3Cpath d='M10 41c1-11 7-17 14-17s13 6 14 17z'/%3E %3C/g%3E%3C/svg%3E");
+  --contact-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Cpath d='M6 10h36v28H6z'/%3E%3Cpath d='M7 12l17 14 17-14'/%3E%3Cpath d='M7 36l12-12M41 36L29 24'/%3E %3C/g%3E%3C/svg%3E");
+}
+
+@media (max-width: 480px) {
+  :root {
+    --dock: 64px;
+  }
+
+  .site-menu {
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--foreground);
+    background: var(--background); /* the songs scroll behind it */
+    transform: none;
+  }
+
+  .site-menu button {
+    height: calc(var(--dock) - 1px);
+    gap: 4px;
+  }
+
+  .site-menu img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .press-room {
+    top: 8px;
+    width: calc(100vw - 12px);
+    height: calc(100vh - var(--dock) - 22px);
+    height: calc(100dvh - var(--dock) - 22px);
+  }
+}
+
+/* Phones turned sideways: a thin dock with only the names. */
+@media (max-height: 520px) and (min-width: 481px) {
+  :root {
+    --dock: 30px;
+  }
+
+  .site-menu {
+    bottom: 0;
+    background: var(--background);
+  }
+
+  .site-menu button {
+    height: var(--dock);
+  }
+
+  .site-menu img {
+    display: none;
+  }
+}
+
+/* Where the page scrolls, the dock needs its own background. */
+@media (min-width: 481px) and (max-width: 999px) and (min-height: 521px) {
+  .site-menu {
+    bottom: 0;
+    padding: 8px 14px;
+    border: 1px solid var(--foreground);
+    border-bottom: 0;
+    background: var(--background);
   }
 }
