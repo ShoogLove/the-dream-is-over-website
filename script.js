@@ -142,38 +142,15 @@ function playClickSound() {
 
 document.addEventListener("click", playClickSound);
 
-// "play" turns into "pause" like on a typewriter: rub out the old letters, type the new ones.
-const TYPE_MS = 45; // time per letter
-const typingTimers = new Map(); // status element -> timer
-
-function typeStatus(track, word) {
-  const el = track.querySelector(".track-status");
-  if ((el.dataset.word || el.textContent) === word) return;
-  el.dataset.word = word;
-  clearTimeout(typingTimers.get(el));
-
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    el.textContent = word;
-    return;
-  }
-
-  const step = () => {
-    const now = el.textContent.replace("_", "");
-    if (now === word) {
-      el.textContent = word;
-      return;
-    }
-    const next = word.startsWith(now) ? word.slice(0, now.length + 1) : now.slice(0, -1);
-    el.textContent = next === word ? word : `${next}_`;
-    if (next !== word) typingTimers.set(el, setTimeout(step, TYPE_MS));
-  };
-  typingTimers.set(el, setTimeout(step, TYPE_MS));
+// "play" swaps to "pause" at once, with no effect, like on an old web page.
+function setStatus(track, word) {
+  track.querySelector(".track-status").textContent = word;
 }
 
 function resetTrackButtons() {
   tracks.forEach((track) => {
     track.classList.remove("is-playing");
-    typeStatus(track, "play");
+    setStatus(track, "play");
   });
 }
 
@@ -393,7 +370,9 @@ function closePopup(container, frame) {
 // On phones the open windows move up by the player's height, so the player
 // at the bottom never covers them.
 function updatePlayerSpace() {
-  const space = artPlayer.hidden ? 0 : artPlayerFrame.offsetHeight + 24;
+  // On wide screens the player sits beside the songs, so nothing has to make room for it.
+  const beside = window.matchMedia("(min-width: 1240px)").matches;
+  const space = artPlayer.hidden || beside ? 0 : artPlayerFrame.offsetHeight + 24;
   document.documentElement.style.setProperty("--player-space", `${space}px`);
 }
 window.addEventListener("resize", updatePlayerSpace);
@@ -486,7 +465,7 @@ async function playTrack(track, { animate = true } = {}) {
   if (activeTrack === track && !audioPlayer.paused) {
     audioPlayer.pause();
     track.classList.remove("is-playing");
-    typeStatus(track, "play");
+    setStatus(track, "play");
     setArtPlayerPlaying(false);
     return;
   }
@@ -498,7 +477,7 @@ async function playTrack(track, { animate = true } = {}) {
 
   activeTrack = track;
   track.classList.add("is-playing");
-  typeStatus(track, "pause");
+  setStatus(track, "pause");
   if (!lyricsWindow.hidden) showLyrics(title);
   showArtPlayer(title);
   setSongLink(track);
@@ -935,14 +914,14 @@ function openSongLink() {
 audioPlayer.addEventListener("pause", () => {
   if (!activeTrack || audioPlayer.ended) return;
   activeTrack.classList.remove("is-playing");
-  typeStatus(activeTrack, "play");
+  setStatus(activeTrack, "play");
   setArtPlayerPlaying(false);
 });
 
 audioPlayer.addEventListener("play", () => {
   if (!activeTrack) return;
   activeTrack.classList.add("is-playing");
-  typeStatus(activeTrack, "pause");
+  setStatus(activeTrack, "pause");
   setArtPlayerPlaying(true);
 });
 

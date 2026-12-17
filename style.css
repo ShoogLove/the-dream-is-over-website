@@ -192,8 +192,8 @@ h1 {
   color: inherit;
 }
 
-/* Small lyrics button at the end of each song row. The icon is a mask,
-   so it takes the text colour and flips with the row's highlight. */
+/* Small lyrics button at the end of each song row. Two plain drawings of
+   images/icon-lyrics.svg: white normally, blue for as long as the row is highlighted. */
 .track-lyrics {
   flex: none;
   width: 40px;
@@ -210,10 +210,13 @@ h1 {
   width: 18px;
   height: 18px;
   margin: 0 auto;
-  background-color: currentColor;
-  -webkit-mask: url("images/icon-lyrics.svg") center / contain no-repeat;
-  mask: url("images/icon-lyrics.svg") center / contain no-repeat;
-  transition: transform 0.15s ease;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='3'%3E%3Cpath d='M10 6h28v36H10z'/%3E%3Cpath d='M15 14h18M15 21h18M15 28h12M15 35h15'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.track-row:hover .track-lyrics::before,
+.track-row:focus-within .track-lyrics::before,
+.track-row:has(.track.is-playing) .track-lyrics::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E%3Cpath d='M10 6h28v36H10z'/%3E%3Cpath d='M15 14h18M15 21h18M15 28h12M15 35h15'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 .track-lyrics:hover::before,
@@ -251,13 +254,13 @@ h1 {
 
 .track-status {
   display: inline-block;
-  width: 5ch; /* room for "pause", so nothing moves while the word is retyped */
+  width: 5ch; /* room for "pause", so nothing moves when the word changes */
   white-space: nowrap;
   text-transform: lowercase;
   transition: transform 0.15s ease;
 }
 
-/* PLAY grows a little on hover; on click the word is retyped (typeStatus in script.js). */
+/* PLAY grows a little on hover; on click the word simply swaps (setStatus in script.js). */
 .track:hover .track-status,
 .track:focus-visible .track-status {
   transform: scale(1.12);
@@ -346,6 +349,21 @@ footer {
 
 .art-player.is-visible {
   pointer-events: auto;
+}
+
+/* Wide screens: the player opens beside the song list instead of at the bottom. */
+@media (min-width: 1240px) {
+  .art-player {
+    left: calc(50% + 304px); /* half the 560px column + a gap */
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+}
+
+/* Keep the player on top of the bio page, so the music can be stopped there too. */
+body:has(.press-room:not([hidden])) .art-player {
+  z-index: 110;
 }
 
 .art-player-frame {
@@ -437,12 +455,12 @@ footer {
   color: var(--foreground);
 }
 
-/* The play and shuffle buttons go down like a typewriter key: inked for a moment. */
+/* The play and shuffle buttons go down like an old web button: instantly, with swapped colors. */
 .art-player-play.is-bumped,
 .art-player-shuffle.is-bumped {
   background-color: var(--foreground);
   color: var(--background);
-  transform: translateY(2px);
+  transform: translate(1px, 1px);
 }
 
 .art-player-play.is-bumped::before {
@@ -1103,7 +1121,7 @@ body.press-open {
 .press-inner {
   width: min(560px, calc(100% - 40px));
   margin: 0 auto;
-  padding: 0 0 72px;
+  padding: 0 0 calc(72px + var(--player-space, 0px)); /* room for the player at the end */
 }
 
 /* Always on top while scrolling, so the way back is always in reach. */
