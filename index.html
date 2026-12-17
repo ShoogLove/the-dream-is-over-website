@@ -22,9 +22,30 @@
   <link rel="icon" type="image/png" href="images/cover-192.png?v=3">
   <link rel="apple-touch-icon" href="images/cover-192.png?v=3">
   <!-- ?v= is the version: change it on every update so phones load the new files. -->
-  <link rel="stylesheet" href="style.css?v=20261216l">
+  <link rel="stylesheet" href="style.css?v=20261217k">
 </head>
 <body>
+  <!-- The loading card: shows once per visit, not for song or bio links. Click anywhere to skip.
+       To see it again: add ?intro to the address. It runs from intro.js. -->
+  <div class="intro" id="intro" hidden aria-hidden="true">
+    <div class="intro-card">
+      <div class="intro-picture">
+        <img id="intro-image" src="images/cloche-closed.png" alt="" draggable="false">
+      </div>
+      <div class="intro-info">
+        <p class="intro-title">the dream is over</p>
+        <p>an album by shoogy</p>
+        <p id="intro-loading">loading songs...</p>
+        <p class="intro-status"><span id="intro-message">wishful thinking</span><span id="intro-percent">0%</span></p>
+        <div class="intro-bar"><div id="intro-fill"></div></div>
+      </div>
+    </div>
+  </div>
+  <script src="intro.js?v=20261217k"></script>
+
+  <!-- Stuck at 4:04 in the morning; runs backwards while a song plays (script.js). -->
+  <p class="dream-clock" id="dream-clock" aria-hidden="true">4:04 am</p>
+
   <main class="site">
     <header class="album-header">
       <h1>the dream is <span id="headline-over">over</span></h1>
@@ -229,7 +250,7 @@
   </div>
 
   <div class="credits-window" id="credits-window" hidden>
-    <div class="credits-window-frame">
+    <div class="credits-window-frame" data-title="shoogy.exe">
       <button
         class="credits-window-close"
         id="credits-window-close"
@@ -257,7 +278,7 @@
   </div>
 
   <div class="credits-window cello-window" id="cello-window" hidden>
-    <div class="credits-window-frame">
+    <div class="credits-window-frame" data-title="cello.exe">
       <button
         class="credits-window-close"
         id="cello-window-close"
@@ -281,7 +302,7 @@
   </div>
 
   <div class="credits-window lyrics-window" id="lyrics-window" hidden>
-    <div class="credits-window-frame">
+    <div class="credits-window-frame" data-title="lyrics.txt">
       <button
         class="credits-window-close"
         id="lyrics-window-close"
@@ -297,7 +318,7 @@
   </div>
 
   <div class="credits-window roee-window" id="roee-window" hidden>
-    <div class="credits-window-frame">
+    <div class="credits-window-frame" data-title="trumpet.exe">
       <button
         class="credits-window-close"
         id="roee-window-close"
@@ -321,7 +342,7 @@
   </div>
 
   <div class="credits-window yotam-window" id="yotam-window" hidden>
-    <div class="credits-window-frame">
+    <div class="credits-window-frame" data-title="guitar.exe">
       <button
         class="credits-window-close"
         id="yotam-window-close"
@@ -346,7 +367,7 @@
 
 
   <div class="credits-window contact-window" id="contact-window" hidden>
-    <div class="credits-window-frame">
+    <div class="credits-window-frame" data-title="contact.txt">
       <button
         class="credits-window-close"
         id="contact-window-close"
@@ -432,7 +453,7 @@
   </section>
 
   <div class="mystery-window" id="mystery-window" hidden>
-    <div class="mystery-window-frame">
+    <div class="mystery-window-frame" data-title="unknown.exe">
       <button
         class="mystery-window-close"
         id="mystery-window-close"
@@ -444,11 +465,11 @@
     </div>
   </div>
 
-  <script src="lyrics.js?v=20261216l"></script>
-  <script src="lyrics-timing.js?v=20261216l"></script>
-  <script src="script.js?v=20261216l"></script>
-  <script src="head-turn.js?v=20261216l"></script>
-  <script src="tracking.js?v=20261216l"></script>
-  <script type="module" src="listeners.js?v=20261216l"></script>
+  <script src="lyrics.js?v=20261217k"></script>
+  <script src="lyrics-timing.js?v=20261217k"></script>
+  <script src="script.js?v=20261217k"></script>
+  <script src="head-turn.js?v=20261217k"></script>
+  <script src="tracking.js?v=20261217k"></script>
+  <script type="module" src="listeners.js?v=20261217k"></script>
 </body>
 </html>

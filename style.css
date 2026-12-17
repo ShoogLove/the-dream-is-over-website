@@ -779,7 +779,7 @@ body:has(.press-room:not([hidden])) .art-player {
    Smaller on phones so all four fit on one screen. */
 #credits-window {
   width: 380px;
-  top: calc(50% - 100px);
+  top: calc(50% - 108px);
 }
 
 /* "written, played, produced & mixed by shoogy" stays on one line. */
@@ -831,13 +831,6 @@ body:has(.press-room:not([hidden])) .art-player {
 #roee-window .credits-window-body p {
   font-size: 11px;
   line-height: 1.4;
-}
-
-#cello-window .credits-window-close,
-#yotam-window .credits-window-close,
-#roee-window .credits-window-close {
-  top: 6px;
-  right: 6px;
 }
 
 @media (max-width: 720px) {
@@ -893,16 +886,6 @@ body:has(.press-room:not([hidden])) .art-player {
     min-height: calc(1.3em * 4);
   }
 
-  #credits-window .credits-window-close,
-  #cello-window .credits-window-close,
-  #yotam-window .credits-window-close,
-  #roee-window .credits-window-close {
-    top: 4px;
-    right: 4px;
-    width: 18px;
-    height: 18px;
-    font-size: 12px;
-  }
 }
 
 /* Lyrics window: same frame as the credits windows, centered and taller. */
@@ -1460,4 +1443,176 @@ body.press-open {
 @keyframes cookie-in {
   from { opacity: 0; translate: 0 8px; }
   to { opacity: 1; translate: 0 0; }
+}
+
+/* Title bars, like windows on an old computer. The name is data-title in index.html.
+   ::before makes room for the bar at the top, ::after draws it. */
+.credits-window-frame,
+.mystery-window-frame {
+  --bar: 26px;
+}
+
+.credits-window-frame[data-title]::before,
+.mystery-window-frame[data-title]::before {
+  content: "";
+  display: block;
+  height: calc(var(--bar) - 4px);
+}
+
+.credits-window-frame[data-title]::after,
+.mystery-window-frame[data-title]::after {
+  content: attr(data-title);
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--bar);
+  padding-left: 8px;
+  border-bottom: 1px solid var(--foreground);
+  font-size: 12px;
+  line-height: calc(var(--bar) - 1px);
+  text-align: left;
+  pointer-events: none;
+}
+
+.credits-window-frame[data-title] > .credits-window-close,
+.mystery-window-frame[data-title] > .mystery-window-close {
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: var(--bar);
+  height: var(--bar);
+  border-width: 0 0 1px 1px;
+}
+
+@media (max-width: 720px) {
+  .credits-window-frame,
+  .mystery-window-frame {
+    --bar: 22px;
+  }
+
+  .credits-window-frame[data-title]::after {
+    padding-left: 6px;
+    font-size: 11px;
+  }
+}
+
+/* The clock in the corner of the album page. */
+.dream-clock {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  margin: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phones: give the space kept for "pause" back to the song names. */
+@media (max-width: 480px) {
+  .track-status {
+    width: auto;
+  }
+}
+
+/* The loading card (intro.js). */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--background);
+}
+
+.intro[hidden] {
+  display: none;
+}
+
+html.intro-open {
+  overflow: hidden;
+}
+
+.intro-card {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  width: min(540px, 100%);
+  border: 1px solid var(--foreground);
+  background: var(--background);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
+}
+
+.intro-picture {
+  position: relative;
+  min-height: 190px; /* fits the open dome with the hand */
+  border-right: 1px solid var(--foreground);
+  /* old-screen dots */
+  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 0.8px, transparent 1px);
+  background-size: 4px 4px;
+  overflow: hidden;
+}
+
+.intro-picture img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 370px;
+  transform: translate(-50%, -50%);
+  max-width: none;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.intro-info {
+  align-self: center;
+  padding: 16px;
+  min-width: 0;
+}
+
+.intro-info p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.intro-info .intro-title {
+  font-size: 25px;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+}
+
+.intro-info .intro-small {
+  font-size: 11px;
+}
+
+.intro-info .intro-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 18px 0 6px;
+  white-space: nowrap;
+}
+
+.intro-bar {
+  height: 16px;
+  padding: 2px;
+  border: 1px solid var(--foreground);
+}
+
+/* The bar fills in blocks. */
+.intro-bar div {
+  width: 0;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--foreground) 0 6px, transparent 6px 8px);
+}
+
+@media (max-width: 480px) {
+  .intro-card {
+    grid-template-columns: 1fr;
+    max-width: 320px;
+  }
+
+  .intro-picture {
+    height: 190px;
+    border-right: 0;
+    border-bottom: 1px solid var(--foreground);
+  }
 }

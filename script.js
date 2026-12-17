@@ -925,6 +925,19 @@ audioPlayer.addEventListener("play", () => {
   setArtPlayerPlaying(true);
 });
 
+// ---------- The clock in the corner ----------
+// Always 4:04 am. While a song plays it runs backwards, a minute every second.
+const dreamClock = document.querySelector("#dream-clock");
+let dreamMinutes = 4 * 60 + 4;
+
+setInterval(() => {
+  if (audioPlayer.paused) return;
+  dreamMinutes = (dreamMinutes + 24 * 60 - 1) % (24 * 60);
+  const hours = Math.floor(dreamMinutes / 60);
+  const minutes = String(dreamMinutes % 60).padStart(2, "0");
+  dreamClock.textContent = `${hours % 12 || 12}:${minutes} ${hours < 12 ? "am" : "pm"}`;
+}, 1000);
+
 // ---------- Lock screen, headphone and car controls ----------
 const ALBUM_ART = [
   { src: "images/cover-512.png?v=3", sizes: "512x512", type: "image/png" },
