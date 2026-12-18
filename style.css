@@ -1447,6 +1447,10 @@ footer {
   }
 }
 
+.cookie-notice.behind-windows {
+  z-index: 59; /* under any window that was opened after it */
+}
+
 /* Cookie notice: a bitten cookie and one quiet line, above the player. */
 .cookie-notice {
   position: fixed;

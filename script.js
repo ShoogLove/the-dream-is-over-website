@@ -365,6 +365,8 @@ function bringToFront(container) {
 function openPopup(container) {
   if (container.hidden) {
     bringToFront(container);
+    // A window you open goes over the cookie box (on phones it covered the TV's buttons).
+    document.querySelector(".cookie-notice")?.classList.add("behind-windows");
     container.hidden = false;
     requestAnimationFrame(() => container.classList.add("is-visible"));
   }
@@ -511,6 +513,21 @@ async function playTrack(track, { animate = true } = {}) {
     setArtPlayerPlaying(false);
   }
 }
+
+// While the intro plays, fetch the first seconds of every song. The browser keeps
+// them, so any song starts the moment it's clicked instead of after a short wait.
+const SONG_START_BYTES = 393215; // about 12 seconds of each song
+function warmSongStarts() {
+  if (navigator.connection && navigator.connection.saveData) return;
+  tracks.forEach((track) => {
+    if (!track.dataset.src) return;
+    fetch(track.dataset.src, { headers: { Range: `bytes=0-${SONG_START_BYTES}` } })
+      .then((response) => response.arrayBuffer())
+      .catch(() => {}); // no problem: that song just starts the normal way
+  });
+}
+if (document.readyState === "complete") warmSongStarts();
+else window.addEventListener("load", warmSongStarts, { once: true });
 
 // Before the first song plays, start downloading whichever song someone
 // points at or touches, so it's already loading by the time the click lands.
@@ -922,7 +939,7 @@ const TV_CHANNELS = [ // ordered so the same song never comes twice in a row
   { song: "Salty", start: 135.89 },
   { song: "Love Will Fall In Me", start: 170.50 },
   { song: "The Dream Is Over", start: 16.93 },
-  { song: "Wishful Thinking", start: 129.52 },
+  { song: "Wishful Thinking", start: 129.81 },
   { song: "Love Will Fall In Me", start: 167.30 },
   { song: "Epiphany", start: 8.06 },
   { song: "The Dream Is Over", start: 20.09 },
@@ -939,7 +956,7 @@ let tvChannel = 1;
 let tvCues = [];
 
 function tvFile(n, ext) {
-  return `videos/tv-${String(n).padStart(2, "0")}.${ext}`;
+  return `videos/tv-${String(n).padStart(2, "0")}.${ext}?v=3`;
 }
 
 // Snow between channels: a real TV-static clip (videos/tv-static.mp4, from
@@ -1018,15 +1035,9 @@ function tvSnowLoop() {
     return;
   }
   endTvSnow();
-  // The clip ran silently under the snow; start it over and only then let it be heard,
-  // so nothing of it leaks out before its real start.
-  const openSound = () => setTvMusicLevel(1, 0.03);
-  if (tvVideo.currentTime > 0.05) {
-    tvVideo.addEventListener("seeked", openSound, { once: true });
-    tvVideo.currentTime = 0;
-  } else {
-    openSound();
-  }
+  // The clip waited, paused at its first moment, under the snow: now it simply plays.
+  if (tvVideo.currentTime > 0.3) tvVideo.currentTime = 0; // only if it ran on somehow
+  setTvMusicLevel(1, 0.02);
   tvVideo.muted = false;
   tvVideo.play().catch(() => {});
   startTvVoice();
@@ -1056,7 +1067,9 @@ function tuneTv(n) {
   tvVideo.poster = tvFile(tvChannel, "jpg");
   tvVideo.src = tvFile(tvChannel, "mp4");
   tvVideo.muted = true;
-  tvVideo.play().catch(() => {});
+  // Start it (phones only allow this right after a click) and stop it straight away,
+  // so it's ready to go from its first moment when the snow ends.
+  tvVideo.play().then(() => { if (tvSnowing()) tvVideo.pause(); }).catch(() => {});
 }
 
 function updateTvSubtitle() {

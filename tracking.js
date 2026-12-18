@@ -61,6 +61,8 @@
   if (answer === null) {
     const bar = document.createElement("div");
     bar.className = "cookie-notice";
+    // Touching the cookie box brings it back over the windows.
+    bar.addEventListener("pointerdown", () => bar.classList.remove("behind-windows"));
     bar.setAttribute("role", "region");
     bar.setAttribute("aria-label", "cookies");
     bar.innerHTML =
