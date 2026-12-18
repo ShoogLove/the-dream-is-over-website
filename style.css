@@ -292,7 +292,7 @@ h1 {
 
 .site-menu {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   margin-top: 28px;
 }
@@ -969,6 +969,108 @@ footer {
 
   .track-lyrics {
     width: 32px;
+  }
+}
+
+/* TV window: a plain screen with channel buttons under it. */
+.tv-window {
+  width: min(420px, calc(100vw - 24px));
+}
+
+.tv-window .credits-window-frame {
+  padding: 14px 14px 12px;
+}
+
+.tv-screen {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--foreground);
+  background: #000;
+  overflow: hidden;
+}
+
+.tv-screen video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: inherit;
+}
+
+/* Snow between channels: a TV-static clip over the screen. */
+.tv-screen video.tv-static {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.tv-screen video.tv-static[hidden] {
+  display: none;
+}
+
+/* Subtitles, like on an old TV: yellow letters with a thin black edge, no band. */
+.tv-subtitle {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: max-content;
+  max-width: 92%;
+  margin: 0;
+  transform: translateX(-50%);
+  color: #ffe94a;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  font-weight: bold;
+  line-height: 1.3;
+  text-align: center;
+  text-shadow:
+    -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000,
+    0 2px 3px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.tv-subtitle:empty {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .tv-subtitle {
+    font-size: 12px;
+  }
+}
+
+.tv-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.tv-btn {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--foreground);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 10px;
+  line-height: 1;
+  cursor: inherit;
+}
+
+.tv-channel {
+  min-width: 9ch;
+  text-align: center;
+}
+
+@media (hover: hover) {
+  .tv-btn:hover {
+    background: var(--foreground);
+    color: var(--background);
   }
 }
 
@@ -1692,7 +1794,7 @@ html.intro-open {
   left: 50%;
   bottom: 14px;
   z-index: 200;
-  grid-template-columns: repeat(3, 84px);
+  grid-template-columns: repeat(4, 84px);
   gap: 14px;
   margin: 0;
   transform: translateX(-50%);
@@ -1716,6 +1818,7 @@ html.intro-open {
 body:has(#press-room:not([hidden])) #bio-button,
 body:has(#contact-window:not([hidden])) #contact-button,
 body:has(#credits-window:not([hidden])) #credits-button,
+body:has(#tv-window:not([hidden])) #tv-button,
 .site-menu button:focus-visible {
   outline: 0;
   background: var(--foreground);
@@ -1728,6 +1831,8 @@ body:has(#credits-window:not([hidden])) #credits-button img,
 #credits-button:focus-visible img { content: var(--credits-blue); }
 body:has(#contact-window:not([hidden])) #contact-button img,
 #contact-button:focus-visible img { content: var(--contact-blue); }
+body:has(#tv-window:not([hidden])) #tv-button img,
+#tv-button:focus-visible img { content: var(--tv-blue); }
 
 @media (hover: hover) {
   .site-menu button:hover {
@@ -1739,6 +1844,7 @@ body:has(#contact-window:not([hidden])) #contact-button img,
   #bio-button:hover img { content: var(--bio-blue); }
   #credits-button:hover img { content: var(--credits-blue); }
   #contact-button:hover img { content: var(--contact-blue); }
+  #tv-button:hover img { content: var(--tv-blue); }
 }
 
 /* The same icons as in images/, with blue lines. */
@@ -1746,6 +1852,7 @@ body:has(#contact-window:not([hidden])) #contact-button img,
   --bio-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Cpath d='M4 24c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S10 33 4 24z'/%3E%3Ccircle cx='24' cy='24' r='6'/%3E %3C/g%3E%3Crect x='22' y='22' width='4' height='4' fill='%2301086a'/%3E%3C/svg%3E");
   --credits-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Ccircle cx='24' cy='15' r='7'/%3E%3Cpath d='M10 41c1-11 7-17 14-17s13 6 14 17z'/%3E %3C/g%3E%3C/svg%3E");
   --contact-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Cpath d='M6 10h36v28H6z'/%3E%3Cpath d='M7 12l17 14 17-14'/%3E%3Cpath d='M7 36l12-12M41 36L29 24'/%3E %3C/g%3E%3C/svg%3E");
+  --tv-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Cpath d='M5 15h38v26H5z'/%3E%3Cpath d='M10 20h22v16H10z'/%3E%3Cpath d='M16 4l8 10 8-10'/%3E %3C/g%3E%3Crect x='35' y='21' width='4' height='4' fill='%2301086a'/%3E%3Crect x='35' y='29' width='4' height='4' fill='%2301086a'/%3E%3C/svg%3E");
 }
 
 @media (max-width: 480px) {
@@ -1757,7 +1864,7 @@ body:has(#contact-window:not([hidden])) #contact-button img,
     left: 0;
     bottom: 0;
     width: 100%;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 0;
     border-top: 1px solid var(--foreground);
     background: var(--background); /* the songs scroll behind it */

@@ -862,6 +862,386 @@ contactWindowClose.addEventListener("click", () => {
   closePopup(contactWindow, contactWindowFrame);
 });
 
+// ---------- TV: clips of shoogy singing ----------
+// Channels are videos/tv-01.mp4 … tv-09.mp4 (each with a .jpg still), in this order.
+// "start" is the second of the album song where the clip begins, so the clip's
+// time plus "start" finds the right line in TV_SUBTITLES.
+// Only one sound at a time: the TV pauses the album, and the album pauses the TV.
+// TV subtitles: what is sung in each clip, as [start, end, words] in seconds of the
+// album song. Timed from the vocal track; repeats the lyrics window leaves out are here too.
+const TV_SUBTITLES = {
+  "Salty": [
+    [134.97, 138.44, "I guess it was a dream"],
+    [138.82, 141.92, "On the paper"],
+    [143.55, 150.22, "Tales of wounded clouds"],
+    [151.28, 157.65, "We’re chasing letters"],
+    [159.01, 163.32, "Before we come back to the ground"],
+    [174.27, 183.75, "Before we come back to the ground"],
+  ],
+  "The Dream Is Over": [
+    [20.58, 22.80, "The dream is over"],
+    [28.89, 30.82, "The dream is over"],
+    [36.22, 41.30, "One day you left - was there a sign?"],
+    [43.85, 49.54, "The last to leave is turning off the lights"],
+    [53.78, 55.90, "The dream is over"],
+  ],
+  "Wishful Thinking": [
+    [131.46, 135.96, "Wishful thinking is a fleeting crime"],
+    [136.66, 139.41, "Robbing my time"],
+    [139.46, 142.31, "Leaving no sign"],
+    [142.90, 145.11, "You’ll play the thief"],
+    [145.16, 147.23, "And I will play the blind"],
+    [147.28, 150.33, "And if you’re stealing my mind"],
+    [150.38, 154.08, "Let me see what you find"],
+  ],
+  "Epiphany": [
+    [8.52, 11.48, "You call it God - I call it pain"],
+    [11.66, 15.69, "And you said - “I think it’s magic you just can’t explain”"],
+    [15.74, 21.90, "I said - “Baby, this is nature, the only magic I know is you”"],
+    [25.10, 28.20, "Now empty bottles are spinning my head,"],
+    [28.28, 32.21, "I said - “All my favorite artists are dead”"],
+    [32.26, 38.00, "You said, “Hold on, my baby you haven’t heard me singing in bed”"],
+    [41.22, 43.89, "Wait,"],
+    [44.46, 46.72, "Before it’s too late."],
+    [48.08, 51.30, "If it feels like an epiphany,"],
+    [52.74, 55.40, "It doesn't mean it’s a symphony."],
+    [57.77, 60.60, "Wait,"],
+    [60.84, 62.90, "Before it’s too late."],
+    [64.64, 67.70, "If it feels like an epiphany,"],
+    [69.29, 72.20, "It doesn't mean it’s a symphony."],
+  ],
+  "Love Will Fall In Me": [
+    [170.21, 174.20, "Again and again, and I fuck it all over again"],
+    [176.69, 180.10, "Again and again, and I fuck it all over again"],
+    [207.06, 208.70, "All over again"],
+    [211.24, 214.30, "Again and again, all over again"],
+  ],
+};
+
+const TV_CHANNELS = [ // ordered so the same song never comes twice in a row
+  { song: "Salty", start: 135.89 },
+  { song: "Love Will Fall In Me", start: 170.50 },
+  { song: "The Dream Is Over", start: 16.93 },
+  { song: "Wishful Thinking", start: 129.52 },
+  { song: "Love Will Fall In Me", start: 167.30 },
+  { song: "Epiphany", start: 8.06 },
+  { song: "The Dream Is Over", start: 20.09 },
+  { song: "Wishful Thinking", start: 127.72 },
+  { song: "Love Will Fall In Me", start: 170.54 },
+];
+const tvButton = document.querySelector("#tv-button");
+const tvWindow = document.querySelector("#tv-window");
+const tvWindowFrame = tvWindow.querySelector(".credits-window-frame");
+const tvVideo = document.querySelector("#tv-video");
+const tvChannelLabel = document.querySelector("#tv-channel");
+const tvSubtitle = document.querySelector("#tv-subtitle");
+let tvChannel = 1;
+let tvCues = [];
+
+function tvFile(n, ext) {
+  return `videos/tv-${String(n).padStart(2, "0")}.${ext}`;
+}
+
+// Snow between channels: a real TV-static clip (videos/tv-static.mp4, from
+// mixkit.co, free licence) covers the screen. Under it the new clip starts muted,
+// so phones allow it; when the snow ends the clip goes back to its start, sound on.
+const tvStatic = document.querySelector("#tv-static");
+// The hiss that goes with the snow: five real static sounds from mixkit.co
+// (audio/tv-static-1 … 5.m4a), all made equally loud. Each time a different one
+// than the last plays, from a random point, so every snow sounds like its own snow.
+const tvStaticSounds = [...document.querySelectorAll(".tv-static-sound")];
+const TV_STATIC_VOLUME = 0.45;
+let lastTvStaticSound = -1;
+
+function between(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function stopTvStaticSounds() {
+  tvStaticSounds.forEach((sound) => sound.pause());
+}
+
+function playTvStaticSound() {
+  stopTvStaticSounds();
+  let pick = Math.floor(Math.random() * tvStaticSounds.length);
+  if (pick === lastTvStaticSound) pick = (pick + 1) % tvStaticSounds.length;
+  lastTvStaticSound = pick;
+  const sound = tvStaticSounds[pick];
+  sound.preservesPitch = false;
+  sound.playbackRate = between(0.9, 1.12); // a touch higher or lower, never louder
+  sound.volume = TV_STATIC_VOLUME;
+  if (sound.duration) sound.currentTime = between(0, Math.max(0, sound.duration - 0.5));
+  sound.play().catch(() => {});
+}
+
+// The snow looks different each time too: another moment of the clip, another
+// speed, sometimes flipped or closer, a little brighter or greyer.
+function varyTvSnow() {
+  if (tvStatic.duration) tvStatic.currentTime = Math.random() * tvStatic.duration;
+  tvStatic.playbackRate = between(0.75, 1.6);
+  const flipX = Math.random() < 0.5 ? -1 : 1;
+  const flipY = Math.random() < 0.5 ? -1 : 1;
+  const zoom = Math.random() < 0.4 ? between(1.3, 2) : 1; // closer = bigger grains
+  tvStatic.style.transform = `scale(${flipX * zoom}, ${flipY * zoom})`;
+  tvStatic.style.filter =
+    `grayscale(${between(0, 1).toFixed(2)}) brightness(${between(0.8, 1.12).toFixed(2)}) contrast(${between(1, 1.5).toFixed(2)})`;
+}
+const TV_STATIC_MIN_MS = 350; // short and sharp, like flicking the dial
+const TV_STATIC_MAX_MS = 4000; // give up waiting if a clip never loads
+let tvSnowUntil = 0;
+let tvSnowGiveUp = 0;
+let tvSnowFrame = 0;
+
+// Fetch the snow as soon as the TV icon is pointed at, so it's ready for the first click.
+document.querySelector("#tv-button").addEventListener("pointerenter", () => {
+  if (tvStatic.preload !== "auto") tvStatic.preload = "auto";
+  tvStaticSounds.forEach((sound) => { sound.preload = "auto"; });
+}, { once: true });
+
+function tvSnowing() {
+  return !tvStatic.hidden;
+}
+
+function endTvSnow() {
+  cancelAnimationFrame(tvSnowFrame);
+  tvSnowFrame = 0;
+  tvStatic.hidden = true;
+  tvStatic.pause();
+  stopTvStaticSounds();
+}
+
+function tvSnowLoop() {
+  const now = performance.now();
+  const ready = tvVideo.readyState >= 3;
+  if (now < tvSnowUntil || (!ready && now < tvSnowGiveUp)) {
+    tvSnowFrame = requestAnimationFrame(tvSnowLoop);
+    return;
+  }
+  endTvSnow();
+  // The clip ran silently under the snow; start it over and only then let it be heard,
+  // so nothing of it leaks out before its real start.
+  const openSound = () => setTvMusicLevel(1, 0.03);
+  if (tvVideo.currentTime > 0.05) {
+    tvVideo.addEventListener("seeked", openSound, { once: true });
+    tvVideo.currentTime = 0;
+  } else {
+    openSound();
+  }
+  tvVideo.muted = false;
+  tvVideo.play().catch(() => {});
+  startTvVoice();
+}
+
+function startTvSnow() {
+  const now = performance.now();
+  tvSnowUntil = now + TV_STATIC_MIN_MS;
+  tvSnowGiveUp = now + TV_STATIC_MAX_MS;
+  tvSubtitle.textContent = "";
+  setTvMusicLevel(0, 0.02); // "muted" doesn't silence a clip whose sound runs through the ducking knob
+  tvStatic.hidden = false;
+  varyTvSnow();
+  tvStatic.play().catch(() => {});
+  playTvStaticSound();
+  if (!tvSnowFrame) tvSnowFrame = requestAnimationFrame(tvSnowLoop);
+}
+
+function tuneTv(n) {
+  const count = TV_CHANNELS.length;
+  tvChannel = ((n - 1 + count) % count) + 1;
+  const { song } = TV_CHANNELS[tvChannel - 1];
+  tvChannelLabel.textContent = `ch ${String(tvChannel).padStart(2, "0")} · ${song.toLowerCase()}`;
+  tvCues = TV_SUBTITLES[song] || [];
+  loadTvVoice(tvChannel);
+  startTvSnow();
+  tvVideo.poster = tvFile(tvChannel, "jpg");
+  tvVideo.src = tvFile(tvChannel, "mp4");
+  tvVideo.muted = true;
+  tvVideo.play().catch(() => {});
+}
+
+function updateTvSubtitle() {
+  if (tvSnowing()) return;
+  const t = TV_CHANNELS[tvChannel - 1].start + tvVideo.currentTime;
+  const cue = tvCues.find(([from, to]) => t >= from && t < to);
+  const text = cue ? cue[2] : "";
+  if (tvSubtitle.textContent !== text) tvSubtitle.textContent = text;
+}
+
+// Checked every frame while playing, so a line appears right when it's sung.
+function tvSubtitleLoop() {
+  updateTvSubtitle();
+  if (!tvVideo.paused && !tvVideo.ended) requestAnimationFrame(tvSubtitleLoop);
+}
+tvVideo.addEventListener("playing", tvSubtitleLoop);
+tvVideo.addEventListener("seeked", updateTvSubtitle);
+
+// ---------- Radio host: a short spoken intro at the start of each clip ----------
+// audio/tv-voice-01 … 09.m4a, one line per channel (the free Kokoro AI voice "Lewis",
+// made deeper, with a warm radio sound). While he talks the clip's music dips
+// ("ducking") and then comes back up.
+const tvVoice = document.querySelector("#tv-voice");
+const TV_DUCK_LEVEL = 0.45; // music level while he talks
+const TV_DUCK_GAP = 0.95; // music level in his pauses, so you clearly hear it swell
+const TV_DUCK_DOWN = 0.06; // seconds for the music to dip
+const TV_DUCK_UP = 0.25; // seconds for it to come back after his last word
+const TV_DUCK_SWELL = 0.12; // seconds for it to rise in a pause
+const TV_DUCK_LEAD = 0.08; // the music dips this much before he speaks again
+const TV_VOICE_DELAY_MS = 1500; // the clip plays on its own for a moment first
+// When he speaks in each file, [from, to] in seconds; the gaps between are his pauses.
+const TV_VOICE_PARTS = [
+  [[0.0, 1.66], [2.75, 4.73], [5.7, 7.56]],
+  [[0.0, 0.92], [1.99, 3.53]],
+  [[0.01, 1.54], [2.62, 4.62]],
+  [[0.0, 1.4], [2.51, 3.76]],
+  [[0.01, 1.13], [2.21, 3.75]],
+  [[0.01, 1.15], [2.26, 3.93]],
+  [[0.0, 1.26], [2.34, 3.87]],
+  [[0.0, 1.1], [2.21, 3.46]],
+  [[0.01, 1.7], [2.8, 4.91]],
+];
+let tvAudio = null; // the clip's sound, run through a volume knob we can turn smoothly
+let tvVoiceTimer = 0;
+let tvVoiceHeldByPause = false;
+
+// Browsers allow this only after a click, so it's called from the TV buttons.
+function setupTvAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!tvAudio && Ctx) {
+    try {
+      const context = new Ctx();
+      const gain = context.createGain();
+      context.createMediaElementSource(tvVideo).connect(gain).connect(context.destination);
+      tvAudio = { context, gain };
+    } catch (error) {
+      tvAudio = null;
+    }
+  }
+  if (tvAudio && tvAudio.context.state === "suspended") tvAudio.context.resume();
+}
+
+function setTvMusicLevel(level, seconds) {
+  if (!tvAudio) {
+    tvVideo.volume = level; // without the knob: a plain jump, still a dip
+    return;
+  }
+  const knob = tvAudio.gain.gain;
+  const now = tvAudio.context.currentTime;
+  knob.cancelScheduledValues(now);
+  knob.setValueAtTime(knob.value, now);
+  knob.linearRampToValueAtTime(level, now + seconds);
+}
+
+function stopTvVoice() {
+  clearTimeout(tvVoiceTimer);
+  tvVoiceHeldByPause = false;
+  tvVoice.pause();
+  setTvMusicLevel(1, 0.05);
+}
+
+function loadTvVoice(n) {
+  stopTvVoice();
+  tvVoice.src = `audio/tv-voice-${String(n).padStart(2, "0")}.m4a?v=5`;
+  tvVoice.preload = "auto";
+}
+
+function startTvVoice() {
+  tvVoiceTimer = setTimeout(() => {
+    if (tvVideo.paused) { // paused before he came in: he starts when it plays again
+      tvVoiceHeldByPause = true;
+      return;
+    }
+    setTvMusicLevel(TV_DUCK_LEVEL, TV_DUCK_DOWN);
+    tvVoiceTimer = setTimeout(() => {
+      tvVoice.currentTime = 0;
+      tvVoice.play().catch(() => setTvMusicLevel(1, TV_DUCK_UP)); // no voice: no dip
+    }, TV_DUCK_DOWN * 1000);
+  }, TV_VOICE_DELAY_MS);
+}
+
+// While he plays, follow his script: low while he talks, up in each pause,
+// down again just before his next words.
+let tvDuckFrame = 0;
+let tvDuckTarget = 1;
+
+function tvDuckLoop() {
+  if (tvVoice.paused || tvVoice.ended) {
+    tvDuckFrame = 0;
+    return;
+  }
+  const t = tvVoice.currentTime;
+  const parts = TV_VOICE_PARTS[tvChannel - 1] || [];
+  const talking = parts.some(([from, to]) => t >= from - TV_DUCK_LEAD && t < to);
+  const target = talking ? TV_DUCK_LEVEL : TV_DUCK_GAP;
+  if (target !== tvDuckTarget) {
+    tvDuckTarget = target;
+    setTvMusicLevel(target, talking ? TV_DUCK_DOWN : TV_DUCK_SWELL);
+  }
+  tvDuckFrame = requestAnimationFrame(tvDuckLoop);
+}
+
+tvVoice.addEventListener("playing", () => {
+  tvDuckTarget = TV_DUCK_LEVEL;
+  setTvMusicLevel(TV_DUCK_LEVEL, TV_DUCK_DOWN);
+  if (!tvDuckFrame) tvDuckFrame = requestAnimationFrame(tvDuckLoop);
+});
+tvVoice.addEventListener("ended", () => {
+  tvDuckTarget = 1;
+  setTvMusicLevel(1, TV_DUCK_UP);
+});
+
+// Pausing the clip pauses him too; playing it again lets him finish.
+tvVideo.addEventListener("pause", () => {
+  if (!tvVoice.paused) {
+    tvVoice.pause();
+    tvVoiceHeldByPause = true;
+  }
+});
+tvVideo.addEventListener("play", () => {
+  if (tvVoiceHeldByPause && !tvSnowing()) {
+    tvVoiceHeldByPause = false;
+    tvVoice.play().catch(() => setTvMusicLevel(1, TV_DUCK_UP));
+  }
+});
+
+function closeTv() {
+  tvVideo.pause();
+  stopTvVoice();
+  endTvSnow();
+  closePopup(tvWindow, tvWindowFrame);
+}
+
+tvButton.addEventListener("click", () => {
+  if (!tvWindow.hidden) {
+    closeTv();
+    return;
+  }
+  setupTvAudio();
+  openPopup(tvWindow);
+  tuneTv(tvChannel); // switching on: snow, then the channel from its start
+});
+
+document.querySelector("#tv-window-close").addEventListener("click", closeTv);
+document.querySelector("#tv-prev").addEventListener("click", () => { setupTvAudio(); tuneTv(tvChannel - 1); });
+document.querySelector("#tv-next").addEventListener("click", () => { setupTvAudio(); tuneTv(tvChannel + 1); });
+tvVideo.addEventListener("ended", () => { if (!tvSnowing()) tuneTv(tvChannel + 1); });
+// A clip that can't load is skipped, so the TV never gets stuck.
+tvVideo.addEventListener("error", () => {
+  if (!tvWindow.hidden && tvVideo.getAttribute("src")) setTimeout(() => tuneTv(tvChannel + 1), 600);
+}); // like a TV, it moves on by itself
+tvVideo.addEventListener("click", () => {
+  if (tvSnowing()) return;
+  if (tvVideo.paused) tvVideo.play().catch(() => {});
+  else tvVideo.pause();
+});
+tvVideo.addEventListener("play", () => {
+  if (!audioPlayer.paused) audioPlayer.pause();
+});
+audioPlayer.addEventListener("play", () => {
+  if (!tvVideo.paused) tvVideo.pause();
+});
+
+makeDraggable(tvWindow, tvWindowFrame, "button, video");
+
 contactCopy.addEventListener("click", async () => {
   bumpButton(contactCopy);
   try {

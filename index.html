@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" href="images/cover-192.png?v=3">
   <link rel="apple-touch-icon" href="images/cover-192.png?v=3">
   <!-- ?v= is the version: change it on every update so phones load the new files. -->
-  <link rel="stylesheet" href="style.css?v=20261217x">
+  <link rel="stylesheet" href="style.css?v=20261218y">
 </head>
 <body>
   <!-- The loading card: shows once per visit, not for song or bio links. It can't be skipped.
@@ -41,7 +41,7 @@
       </div>
     </div>
   </div>
-  <script src="intro.js?v=20261217x"></script>
+  <script src="intro.js?v=20261218y"></script>
 
   <main class="site">
     <header class="album-header">
@@ -175,6 +175,11 @@
       <button type="button" id="credits-button">
         <img src="images/icon-credits.svg" alt="" draggable="false">
         <span>credits</span>
+      </button>
+
+      <button type="button" id="tv-button">
+        <img src="images/icon-tv.svg" alt="" draggable="false">
+        <span>tv</span>
       </button>
 
       <button type="button" id="contact-button">
@@ -388,6 +393,36 @@
     </div>
   </div>
 
+  <!-- TV: clips of shoogy singing. Channels are tv-01 … tv-09 in videos/; the list and subtitles are in script.js. -->
+  <div class="credits-window tv-window" id="tv-window" hidden>
+    <div class="credits-window-frame" data-title="tv.exe">
+      <button
+        class="credits-window-close"
+        id="tv-window-close"
+        type="button"
+        aria-label="Close tv"
+      >×</button>
+
+      <div class="tv-screen">
+        <video id="tv-video" playsinline preload="none"></video>
+        <p class="tv-subtitle" id="tv-subtitle" aria-live="off"></p>
+        <audio class="tv-static-sound" src="audio/tv-static-1.m4a" preload="none" loop></audio>
+        <audio class="tv-static-sound" src="audio/tv-static-2.m4a" preload="none" loop></audio>
+        <audio class="tv-static-sound" src="audio/tv-static-3.m4a" preload="none" loop></audio>
+        <audio class="tv-static-sound" src="audio/tv-static-4.m4a" preload="none" loop></audio>
+        <audio class="tv-static-sound" src="audio/tv-static-5.m4a" preload="none" loop></audio>
+        <audio id="tv-voice" preload="none"></audio>
+        <video class="tv-static" id="tv-static" src="videos/tv-static.mp4?v=2" muted loop playsinline preload="none" hidden></video>
+      </div>
+
+      <div class="tv-controls">
+        <button class="tv-btn" id="tv-prev" type="button" aria-label="Previous channel">◀</button>
+        <span class="tv-channel" id="tv-channel">ch 01</span>
+        <button class="tv-btn" id="tv-next" type="button" aria-label="Next channel">▶</button>
+      </div>
+    </div>
+  </div>
+
   <!-- "More about shoogy" page (press info). Opens from the bio window or with shoogymusic.com/#about -->
   <section class="press-room" id="press-room" hidden aria-label="More about Shoogy">
     <div class="press-inner">
@@ -459,11 +494,11 @@
     </div>
   </div>
 
-  <script src="lyrics.js?v=20261217x"></script>
-  <script src="lyrics-timing.js?v=20261217x"></script>
-  <script src="script.js?v=20261217x"></script>
-  <script src="head-turn.js?v=20261217x"></script>
-  <script src="tracking.js?v=20261217x"></script>
-  <script type="module" src="listeners.js?v=20261217x"></script>
+  <script src="lyrics.js?v=20261218y"></script>
+  <script src="lyrics-timing.js?v=20261218y"></script>
+  <script src="script.js?v=20261218y"></script>
+  <script src="head-turn.js?v=20261218y"></script>
+  <script src="tracking.js?v=20261218y"></script>
+  <script type="module" src="listeners.js?v=20261218y"></script>
 </body>
 </html>
