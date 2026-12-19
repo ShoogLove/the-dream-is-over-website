@@ -974,8 +974,17 @@ function between(min, max) {
   return min + Math.random() * (max - min);
 }
 
+// Once the TV is on, the hiss is also kept decoded in memory (tvHissBuffers): played from
+// there it starts at once, where iPhones lose its first ~0.3 s from the audio element.
+const tvHissBuffers = [];
+let tvHissSource = null;
+
 function stopTvStaticSounds() {
   tvStaticSounds.forEach((sound) => sound.pause());
+  if (tvHissSource) {
+    try { tvHissSource.stop(); } catch (error) { /* already stopped */ }
+    tvHissSource = null;
+  }
 }
 
 function playTvStaticSound() {
@@ -983,9 +992,21 @@ function playTvStaticSound() {
   let pick = Math.floor(Math.random() * tvStaticSounds.length);
   if (pick === lastTvStaticSound) pick = (pick + 1) % tvStaticSounds.length;
   lastTvStaticSound = pick;
+  const rate = between(0.9, 1.12); // a touch higher or lower, never louder
+  const buffer = tvHissBuffers[pick];
+  if (tvAudio && buffer) {
+    const source = tvAudio.context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.playbackRate.value = rate;
+    source.connect(tvAudio.hiss);
+    source.start(0, between(0, Math.max(0, buffer.duration - 0.5)));
+    tvHissSource = source;
+    return;
+  }
   const sound = tvStaticSounds[pick];
   sound.preservesPitch = false;
-  sound.playbackRate = between(0.9, 1.12); // a touch higher or lower, never louder
+  sound.playbackRate = rate;
   // iPhones ignore an element's volume; there the hiss goes through its own knob (setupTvAudio).
   sound.volume = tvAudio && tvAudio.hiss ? 1 : TV_STATIC_VOLUME;
   if (sound.duration) sound.currentTime = between(0, Math.max(0, sound.duration - 0.5));
@@ -1032,7 +1053,7 @@ function endTvSnow() {
 
 function tvSnowLoop() {
   const now = performance.now();
-  const ready = tvVideo.readyState >= 3;
+  const ready = tvVideo.readyState >= 3 && tvClipSoundState !== "loading";
   if (now < tvSnowUntil || (!ready && now < tvSnowGiveUp)) {
     tvSnowFrame = requestAnimationFrame(tvSnowLoop);
     return;
@@ -1045,13 +1066,37 @@ function tvSnowLoop() {
     tvSnowFrame = requestAnimationFrame(tvSnowLoop);
     return;
   }
-  endTvSnow();
+  cancelAnimationFrame(tvSnowFrame);
+  tvSnowFrame = 0;
   // The clip waited, paused at its first moment, under the snow: now it simply plays.
   if (tvVideo.currentTime > 0.3) tvVideo.currentTime = 0; // only if it ran on somehow
-  setTvMusicLevel(1, 0.02);
-  tvVideo.muted = false;
+  if (tvClipSoundState === "loading") tvClipSoundState = "failed"; // took too long: use the video's own sound
+  const fromMemory = tvClipSoundState === "ready";
+  if (tvAudio) tvAudio.videoSound.gain.value = fromMemory ? 0 : 1;
+  tvVideo.muted = fromMemory;
   tvVideo.play().catch(() => {});
-  startTvVoice();
+  // The snow and its hiss stay until the picture really shows (iPhones showed a black frame
+  // otherwise); then picture and sound start together, from the same moment of the clip.
+  whenTvFrameShows((frameTime) => {
+    endTvSnow();
+    setTvMusicLevel(1, 0.02);
+    if (fromMemory) startTvClipSound(frameTime);
+    startTvVoice();
+    if (tvAudio) fetchTvClipSound((tvChannel % TV_CHANNELS.length) + 1).catch(() => {}); // the next one, ready in advance
+  });
+}
+
+function whenTvFrameShows(callback) {
+  const tuning = tvTuning;
+  let done = false;
+  const go = (now, frame) => {
+    if (done) return;
+    done = true;
+    if (tuning === tvTuning && !tvWindow.hidden) callback(frame && frame.mediaTime >= 0 ? frame.mediaTime : tvVideo.currentTime);
+  };
+  if (tvVideo.requestVideoFrameCallback) tvVideo.requestVideoFrameCallback(go);
+  else tvVideo.addEventListener("playing", () => go(), { once: true });
+  setTimeout(() => go(), 1500); // never wait longer than this
 }
 
 function startTvSnow() {
@@ -1059,6 +1104,7 @@ function startTvSnow() {
   tvSnowUntil = now + TV_STATIC_MIN_MS;
   tvSnowGiveUp = now + TV_STATIC_MAX_MS;
   tvSubtitle.textContent = "";
+  stopTvClipSound();
   setTvMusicLevel(0, 0.02); // "muted" doesn't silence a clip whose sound runs through the ducking knob
   tvStatic.hidden = false;
   varyTvSnow();
@@ -1079,6 +1125,7 @@ function tuneTv(n) {
   tvVideo.src = tvFile(tvChannel, "mp4");
   tvTuning += 1;
   tvRetried = false;
+  loadTvClipSound();
   primeTvClip();
 }
 
@@ -1088,9 +1135,112 @@ function primeTvClip() {
   const tuning = tvTuning;
   tvVideo.muted = true;
   tvVideo.play().then(() => {
-    if (tuning === tvTuning && tvSnowing()) tvVideo.pause();
+    if (tuning === tvTuning && tvSnowFrame) tvVideo.pause(); // only while still waiting under the snow
   }).catch(() => {});
 }
+
+// ---------- The clip's sound, played from memory ----------
+// iPhone Safari loses the first ~0.3 s of a video's sound every time it starts, when that
+// sound runs through Web Audio (which the host's ducking needs). So each clip's sound is also
+// a small file, audio/tv-clip-NN.m4a (the same sound, copied out of the video). It's loaded
+// during the snow and played from memory, which starts at once; the picture is kept in step
+// with it, and the video's own sound is turned off. If it can't load, the video's own sound plays.
+const tvClipBuffers = new Map(); // channel -> its decoded sound (a promise); only the last few are kept
+let tvClipBuffer = null; // the current channel's sound
+let tvClipSoundState = "none"; // "loading", "ready" or "failed", for the current channel
+let tvClipSound = null; // { source, startedAt, offset } while it plays
+let tvSyncFrame = 0;
+
+function loadTvSound(url) {
+  return fetch(url)
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.arrayBuffer();
+    })
+    .then((data) => new Promise((resolve, reject) => tvAudio.context.decodeAudioData(data, resolve, reject)));
+}
+
+function fetchTvClipSound(n) {
+  let sound = tvClipBuffers.get(n);
+  if (!sound) {
+    sound = loadTvSound(`audio/tv-clip-${String(n).padStart(2, "0")}.m4a?v=1`);
+    sound.catch(() => tvClipBuffers.delete(n)); // try again next time
+  }
+  tvClipBuffers.delete(n);
+  tvClipBuffers.set(n, sound); // most recently used last
+  while (tvClipBuffers.size > 3) tvClipBuffers.delete(tvClipBuffers.keys().next().value); // phones have little memory
+  return sound;
+}
+
+function loadTvClipSound() {
+  tvClipBuffer = null;
+  if (!tvAudio) {
+    tvClipSoundState = "failed";
+    return;
+  }
+  const tuning = tvTuning;
+  tvClipSoundState = "loading";
+  fetchTvClipSound(tvChannel).then((buffer) => {
+    if (tuning !== tvTuning || tvClipSoundState !== "loading") return;
+    tvClipBuffer = buffer;
+    tvClipSoundState = "ready";
+  }, () => {
+    if (tuning === tvTuning && tvClipSoundState === "loading") tvClipSoundState = "failed";
+  });
+}
+
+function startTvClipSound(offset) {
+  stopTvClipSound();
+  if (!tvAudio || !tvClipBuffer || tvClipSoundState !== "ready" || tvVideo.paused) return;
+  const context = tvAudio.context;
+  const source = context.createBufferSource();
+  source.buffer = tvClipBuffer;
+  source.connect(tvAudio.gain);
+  const at = Math.min(Math.max(0, offset), tvClipBuffer.duration);
+  source.start(0, at);
+  tvClipSound = { source, startedAt: context.currentTime, offset: at };
+  tvSyncFrame = requestAnimationFrame(syncTvClip);
+}
+
+function stopTvClipSound() {
+  if (tvClipSound) {
+    try { tvClipSound.source.stop(); } catch (error) { /* already stopped */ }
+    tvClipSound.source.disconnect();
+    tvClipSound = null;
+  }
+  cancelAnimationFrame(tvSyncFrame);
+  tvSyncFrame = 0;
+}
+
+// Picture and sound each run at normal speed. Once the picture shows, if the two are more
+// than a moment apart (a slow start, a hiccup), the sound picks up where the picture is, so
+// the lips stay on the words. (Changing the video's speed instead made iPhones stall.)
+const TV_SYNC_LIMIT = 0.12; // seconds
+
+function tvClipDrift() {
+  const context = tvAudio.context;
+  const heard = tvClipSound.offset + (context.currentTime - tvClipSound.startedAt) - (context.outputLatency || 0);
+  return tvVideo.currentTime - heard; // above 0: the picture is ahead
+}
+
+function syncTvClip() {
+  tvSyncFrame = 0;
+  if (!tvClipSound || tvVideo.paused) return;
+  if (!tvSnowing() && Math.abs(tvClipDrift()) > TV_SYNC_LIMIT) {
+    startTvClipSound(tvVideo.currentTime);
+    return;
+  }
+  tvSyncFrame = requestAnimationFrame(syncTvClip);
+}
+
+// Pausing, or the clip waiting for more of its file, stops the sound; playing again picks it
+// up where the picture is.
+tvVideo.addEventListener("pause", stopTvClipSound);
+tvVideo.addEventListener("waiting", stopTvClipSound);
+tvVideo.addEventListener("ended", stopTvClipSound);
+tvVideo.addEventListener("playing", () => {
+  if (!tvSnowing() && !tvClipSound && tvClipSoundState === "ready") startTvClipSound(tvVideo.currentTime);
+});
 
 function updateTvSubtitle() {
   if (tvSnowing()) return;
@@ -1142,14 +1292,19 @@ function setupTvAudio() {
   if (!tvAudio && Ctx) {
     try {
       const context = new Ctx();
-      const gain = context.createGain();
-      context.createMediaElementSource(tvVideo).connect(gain).connect(context.destination);
-      tvAudio = { context, gain };
+      const gain = context.createGain(); // the ducking knob: everything the clip says goes through it
+      gain.connect(context.destination);
+      const videoSound = context.createGain(); // the video's own sound: off while the sound plays from memory
+      context.createMediaElementSource(tvVideo).connect(videoSound).connect(gain);
+      tvAudio = { context, gain, videoSound };
       const hiss = context.createGain();
       hiss.gain.value = TV_STATIC_VOLUME;
       hiss.connect(context.destination);
       tvStaticSounds.forEach((sound) => context.createMediaElementSource(sound).connect(hiss));
       tvAudio.hiss = hiss;
+      tvStaticSounds.forEach((sound, i) => {
+        loadTvSound(sound.getAttribute("src")).then((buffer) => { tvHissBuffers[i] = buffer; }, () => {});
+      });
     } catch (error) {
       tvAudio = null;
     }
@@ -1242,6 +1397,8 @@ tvVideo.addEventListener("play", () => {
 });
 
 function closeTv() {
+  tvTuning += 1; // anything still waiting for the old channel is dropped
+  stopTvClipSound();
   tvVideo.pause();
   stopTvVoice();
   endTvSnow();
