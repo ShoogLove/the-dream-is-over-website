@@ -986,7 +986,8 @@ function playTvStaticSound() {
   const sound = tvStaticSounds[pick];
   sound.preservesPitch = false;
   sound.playbackRate = between(0.9, 1.12); // a touch higher or lower, never louder
-  sound.volume = TV_STATIC_VOLUME;
+  // iPhones ignore an element's volume; there the hiss goes through its own knob (setupTvAudio).
+  sound.volume = tvAudio && tvAudio.hiss ? 1 : TV_STATIC_VOLUME;
   if (sound.duration) sound.currentTime = between(0, Math.max(0, sound.duration - 0.5));
   sound.play().catch(() => {});
 }
@@ -1007,6 +1008,8 @@ const TV_STATIC_MIN_MS = 350; // short and sharp, like flicking the dial
 const TV_STATIC_MAX_MS = 4000; // give up waiting if a clip never loads
 let tvSnowUntil = 0;
 let tvSnowGiveUp = 0;
+let tvTuning = 0; // goes up on every channel change; late callbacks from an older one do nothing
+let tvRetried = false;
 let tvSnowFrame = 0;
 
 // Fetch the snow as soon as the TV icon is pointed at, so it's ready for the first click.
@@ -1031,6 +1034,14 @@ function tvSnowLoop() {
   const now = performance.now();
   const ready = tvVideo.readyState >= 3;
   if (now < tvSnowUntil || (!ready && now < tvSnowGiveUp)) {
+    tvSnowFrame = requestAnimationFrame(tvSnowLoop);
+    return;
+  }
+  if (!ready && !tvRetried) { // still nothing after a while: ask for the clip once more, keep the snow
+    tvRetried = true;
+    tvSnowGiveUp = now + TV_STATIC_MAX_MS;
+    tvVideo.load();
+    primeTvClip();
     tvSnowFrame = requestAnimationFrame(tvSnowLoop);
     return;
   }
@@ -1066,10 +1077,19 @@ function tuneTv(n) {
   startTvSnow();
   tvVideo.poster = tvFile(tvChannel, "jpg");
   tvVideo.src = tvFile(tvChannel, "mp4");
+  tvTuning += 1;
+  tvRetried = false;
+  primeTvClip();
+}
+
+// Start the clip silently (phones only allow this right after a tap) and stop it straight
+// away, so it's ready to go from its first moment when the snow ends.
+function primeTvClip() {
+  const tuning = tvTuning;
   tvVideo.muted = true;
-  // Start it (phones only allow this right after a click) and stop it straight away,
-  // so it's ready to go from its first moment when the snow ends.
-  tvVideo.play().then(() => { if (tvSnowing()) tvVideo.pause(); }).catch(() => {});
+  tvVideo.play().then(() => {
+    if (tuning === tvTuning && tvSnowing()) tvVideo.pause();
+  }).catch(() => {});
 }
 
 function updateTvSubtitle() {
@@ -1125,11 +1145,16 @@ function setupTvAudio() {
       const gain = context.createGain();
       context.createMediaElementSource(tvVideo).connect(gain).connect(context.destination);
       tvAudio = { context, gain };
+      const hiss = context.createGain();
+      hiss.gain.value = TV_STATIC_VOLUME;
+      hiss.connect(context.destination);
+      tvStaticSounds.forEach((sound) => context.createMediaElementSource(sound).connect(hiss));
+      tvAudio.hiss = hiss;
     } catch (error) {
       tvAudio = null;
     }
   }
-  if (tvAudio && tvAudio.context.state === "suspended") tvAudio.context.resume();
+  if (tvAudio && tvAudio.context.state !== "running") tvAudio.context.resume().catch(() => {});
 }
 
 function setTvMusicLevel(level, seconds) {
@@ -1239,7 +1264,11 @@ document.querySelector("#tv-next").addEventListener("click", () => { setupTvAudi
 tvVideo.addEventListener("ended", () => { if (!tvSnowing()) tuneTv(tvChannel + 1); });
 // A clip that can't load is skipped, so the TV never gets stuck.
 tvVideo.addEventListener("error", () => {
-  if (!tvWindow.hidden && tvVideo.getAttribute("src")) setTimeout(() => tuneTv(tvChannel + 1), 600);
+  const tuning = tvTuning;
+  setTimeout(() => {
+    // only if nobody changed the channel meanwhile, and the TV is still on
+    if (tuning === tvTuning && !tvWindow.hidden && tvVideo.error) tuneTv(tvChannel + 1);
+  }, 600);
 }); // like a TV, it moves on by itself
 tvVideo.addEventListener("click", () => {
   if (tvSnowing()) return;

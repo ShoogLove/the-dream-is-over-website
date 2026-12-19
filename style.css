@@ -174,8 +174,7 @@ h1 {
   border-bottom: 1px dotted var(--foreground);
 }
 
-.track-row:hover,
-.track-row:focus-within,
+.track-row:has(:focus-visible),
 .track-row:has(.track.is-playing) {
   background: var(--foreground);
   color: var(--background);
@@ -188,7 +187,6 @@ h1 {
   color: inherit; /* follow the row, so the text flips when any part is hovered */
 }
 
-.track-row .track:hover,
 .track-row .track:focus-visible,
 .track-row .track.is-playing {
   background: transparent;
@@ -216,13 +214,11 @@ h1 {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='3'%3E%3Cpath d='M10 6h28v36H10z'/%3E%3Cpath d='M15 14h18M15 21h18M15 28h12M15 35h15'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-.track-row:hover .track-lyrics::before,
-.track-row:focus-within .track-lyrics::before,
+.track-row:has(:focus-visible) .track-lyrics::before,
 .track-row:has(.track.is-playing) .track-lyrics::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E%3Cpath d='M10 6h28v36H10z'/%3E%3Cpath d='M15 14h18M15 21h18M15 28h12M15 35h15'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-.track-lyrics:hover::before,
 .track-lyrics:focus-visible::before {
   transform: scale(1.2);
 }
@@ -242,7 +238,6 @@ h1 {
   text-align: left;
 }
 
-.track:hover,
 .track:focus-visible,
 .track.is-playing {
   background: var(--foreground);
@@ -264,9 +259,33 @@ h1 {
 }
 
 /* PLAY grows a little on hover; on click the word simply swaps (setStatus in script.js). */
-.track:hover .track-status,
 .track:focus-visible .track-status {
   transform: scale(1.12);
+}
+
+@media (hover: hover) {
+  .track-row:hover,
+  .track:hover {
+    background: var(--foreground);
+    color: var(--background);
+  }
+
+  .track-row .track:hover {
+    background: transparent;
+    color: inherit;
+  }
+
+  .track-row:hover .track-lyrics::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E%3Cpath d='M10 6h28v36H10z'/%3E%3Cpath d='M15 14h18M15 21h18M15 28h12M15 35h15'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .track-lyrics:hover::before {
+    transform: scale(1.2);
+  }
+
+  .track:hover .track-status {
+    transform: scale(1.12);
+  }
 }
 
 .track-time {
@@ -317,12 +336,20 @@ h1 {
   image-rendering: pixelated;
 }
 
-.site-menu button:hover,
 .site-menu button:focus-visible,
-.site-menu a:hover,
 .site-menu a:focus-visible {
   outline: 1px dotted var(--foreground);
   outline-offset: 4px;
+}
+
+/* Hover looks only where there is a real pointer: phones keep ":hover" stuck on the
+   last thing tapped, which left a dotted outline on a dock icon after its window closed. */
+@media (hover: hover) {
+  .site-menu button:hover,
+  .site-menu a:hover {
+    outline: 1px dotted var(--foreground);
+    outline-offset: 4px;
+  }
 }
 
 
@@ -1042,10 +1069,11 @@ footer {
 }
 
 .tv-controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 29ch) 28px; /* 29ch fits the longest name */
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  column-gap: 14px;
   margin-top: 10px;
   font-size: 13px;
 }
@@ -1063,7 +1091,9 @@ footer {
 }
 
 .tv-channel {
-  min-width: 9ch;
+  overflow: hidden; /* a very narrow screen shortens the name rather than moving anything */
+  text-overflow: ellipsis;
+  white-space: nowrap;
   text-align: center;
 }
 
@@ -1125,9 +1155,14 @@ footer {
   cursor: inherit;
 }
 
-.contact-link:hover,
 .contact-link:focus-visible {
   text-decoration: underline;
+}
+
+@media (hover: hover) {
+  .contact-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .contact-actions {
@@ -1150,10 +1185,16 @@ footer {
   transition: transform 0.15s ease;
 }
 
-.contact-btn:hover,
 .contact-btn:focus-visible {
   background: var(--foreground);
   color: var(--background);
+}
+
+@media (hover: hover) {
+  .contact-btn:hover {
+    background: var(--foreground);
+    color: var(--background);
+  }
 }
 
 .contact-btn.is-bumped {
@@ -1232,10 +1273,16 @@ footer {
   line-height: 1;
 }
 
-.press-close:hover,
 .press-close:focus-visible {
   background: var(--foreground);
   color: var(--background);
+}
+
+@media (hover: hover) {
+  .press-close:hover {
+    background: var(--foreground);
+    color: var(--background);
+  }
 }
 
 /* One column: photo, name, then clearly separated sections. */
@@ -1482,8 +1529,10 @@ footer {
   transition: transform 0.3s ease-out;
 }
 
-.cookie-notice:hover .cookie-art {
-  transform: rotate(-12deg);
+@media (hover: hover) {
+  .cookie-notice:hover .cookie-art {
+    transform: rotate(-12deg);
+  }
 }
 
 .cookie-body {
