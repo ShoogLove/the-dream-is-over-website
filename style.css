@@ -1343,14 +1343,11 @@ footer {
 }
 
 .press-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
   padding: 3px 0;
 }
 
-.press-list li > :last-child {
-  text-align: right;
+.credit-name {
+  white-space: nowrap; /* "by" and the name stay together on one line */
 }
 
 /* Sound credits (recording, mix, master), under a thin dotted line below the players. */
@@ -1366,13 +1363,7 @@ footer {
   }
 
   .press-list li {
-    flex-direction: column;
-    gap: 0;
     padding: 4px 0;
-  }
-
-  .press-list li > :last-child {
-    text-align: left;
   }
 }
 
