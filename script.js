@@ -401,6 +401,20 @@ function showArtPlayer(title) {
 
 function setArtPlayerPlaying(isPlaying) {
   artPlayer.classList.toggle("is-playing", isPlaying);
+  updateTabTitle();
+}
+
+// The browser tab says what's playing: a song, or the TV channel.
+const TAB_TITLE = document.title;
+function updateTabTitle() {
+  const tv = document.querySelector("#tv-window");
+  const tvClip = document.querySelector("#tv-video");
+  if (tv && tvClip && !tv.hidden && (!tvClip.paused || tvSnowFrame)) { // the snow between channels counts as on
+    const channel = document.querySelector("#tv-channel");
+    document.title = `▶ tv ${channel.textContent} · ${channel.dataset.song || ""} — shoogy`;
+  }
+  else if (activeTrack && !audioPlayer.paused) document.title = `▶ ${activeTrack.dataset.title.toLowerCase()} — shoogy`;
+  else document.title = TAB_TITLE;
 }
 
 function formatTime(seconds) {
@@ -841,7 +855,7 @@ tracks.forEach((track) => {
   button.type = "button";
   button.className = "track-lyrics";
   button.setAttribute("aria-label", `Lyrics for ${track.dataset.title}`);
-  button.title = "lyrics";
+  button.dataset.hint = "lyrics";
   button.addEventListener("click", () => {
     const title = track.dataset.title;
     if (!lyricsWindow.hidden && lyricsShownTitle === title) {
@@ -951,12 +965,13 @@ const tvWindow = document.querySelector("#tv-window");
 const tvWindowFrame = tvWindow.querySelector(".credits-window-frame");
 const tvVideo = document.querySelector("#tv-video");
 const tvChannelLabel = document.querySelector("#tv-channel");
+const tvFileLabel = document.querySelector("#tv-file");
 const tvSubtitle = document.querySelector("#tv-subtitle");
 let tvChannel = 1;
 let tvCues = [];
 
 function tvFile(n, ext) {
-  return `videos/tv-${String(n).padStart(2, "0")}.${ext}?v=3`;
+  return `videos/tv-${String(n).padStart(2, "0")}.${ext}?v=4`;
 }
 
 // Snow between channels: a real TV-static clip (videos/tv-static.mp4, from
@@ -1058,7 +1073,7 @@ function tvSnowLoop() {
     tvSnowFrame = requestAnimationFrame(tvSnowLoop);
     return;
   }
-  if (!ready && !tvRetried) { // still nothing after a while: ask for the clip once more, keep the snow
+  if (tvVideo.readyState < 3 && !tvRetried) { // the clip itself is stuck: ask for it once more, keep the snow
     tvRetried = true;
     tvSnowGiveUp = now + TV_STATIC_MAX_MS;
     tvVideo.load();
@@ -1070,33 +1085,42 @@ function tvSnowLoop() {
   tvSnowFrame = 0;
   // The clip waited, paused at its first moment, under the snow: now it simply plays.
   if (tvVideo.currentTime > 0.3) tvVideo.currentTime = 0; // only if it ran on somehow
-  if (tvClipSoundState === "loading") tvClipSoundState = "failed"; // took too long: use the video's own sound
-  const fromMemory = tvClipSoundState === "ready";
-  if (tvAudio) tvAudio.videoSound.gain.value = fromMemory ? 0 : 1;
-  tvVideo.muted = fromMemory;
+  // The videos carry no sound of their own (on iPhones a soundtrack made the picture stall
+  // just after it started); the clip's sound plays from memory, in time with the picture.
+  if (tvAudio) tvAudio.videoSound.gain.value = 0;
+  tvVideo.muted = true;
   tvVideo.play().catch(() => {});
   // The snow and its hiss stay until the picture really shows (iPhones showed a black frame
   // otherwise); then picture and sound start together, from the same moment of the clip.
   whenTvFrameShows((frameTime) => {
     endTvSnow();
     setTvMusicLevel(1, 0.02);
-    if (fromMemory) startTvClipSound(frameTime);
+    startTvClipSound(frameTime); // if its sound is still on the way, it joins in when it arrives
     startTvVoice();
     if (tvAudio) fetchTvClipSound((tvChannel % TV_CHANNELS.length) + 1).catch(() => {}); // the next one, ready in advance
   });
 }
 
+// Calls back once the clip is really moving: its picture is up and its time has run on for a
+// moment. Phones show the first frame and then often freeze for a quarter of a second; that
+// freeze stays hidden under the snow, so picture and sound start together and stay together.
 function whenTvFrameShows(callback) {
   const tuning = tvTuning;
-  let done = false;
-  const go = (now, frame) => {
-    if (done) return;
-    done = true;
-    if (tuning === tvTuning && !tvWindow.hidden) callback(frame && frame.mediaTime >= 0 ? frame.mediaTime : tvVideo.currentTime);
+  const startedAt = performance.now();
+  let from = -1;
+  const check = () => {
+    if (tuning !== tvTuning || tvWindow.hidden) return;
+    const time = tvVideo.currentTime;
+    const showing = !tvVideo.paused && tvVideo.readyState >= 2;
+    if (showing && from < 0) from = time;
+    const moving = showing && from >= 0 && time >= from + 0.08;
+    if (moving || performance.now() - startedAt > 1500) { // never wait longer than this
+      callback(tvVideo.currentTime);
+      return;
+    }
+    requestAnimationFrame(check);
   };
-  if (tvVideo.requestVideoFrameCallback) tvVideo.requestVideoFrameCallback(go);
-  else tvVideo.addEventListener("playing", () => go(), { once: true });
-  setTimeout(() => go(), 1500); // never wait longer than this
+  requestAnimationFrame(check);
 }
 
 function startTvSnow() {
@@ -1117,7 +1141,10 @@ function tuneTv(n) {
   const count = TV_CHANNELS.length;
   tvChannel = ((n - 1 + count) % count) + 1;
   const { song } = TV_CHANNELS[tvChannel - 1];
-  tvChannelLabel.textContent = `ch ${String(tvChannel).padStart(2, "0")} · ${song.toLowerCase()}`;
+  tvChannelLabel.textContent = `ch ${String(tvChannel).padStart(2, "0")}`;
+  tvChannelLabel.dataset.song = song.toLowerCase();
+  tvFileLabel.textContent = `${song.toLowerCase().replace(/\s+/g, "_")}_${String(tvChannel).padStart(2, "0")}.mpg`;
+  updateTabTitle();
   tvCues = TV_SUBTITLES[song] || [];
   loadTvVoice(tvChannel);
   startTvSnow();
@@ -1180,16 +1207,27 @@ function loadTvClipSound() {
   }
   const tuning = tvTuning;
   tvClipSoundState = "loading";
-  fetchTvClipSound(tvChannel).then((buffer) => {
-    if (tuning !== tvTuning || tvClipSoundState !== "loading") return;
+  const channel = tvChannel;
+  const arrived = (buffer) => {
+    if (tuning !== tvTuning) return;
     tvClipBuffer = buffer;
     tvClipSoundState = "ready";
-  }, () => {
-    if (tuning === tvTuning && tvClipSoundState === "loading") tvClipSoundState = "failed";
+    // Late (slow connection): the picture is already running, so the sound joins it there.
+    if (!tvSnowing() && !tvVideo.paused && !tvClipSound) startTvClipSound(tvVideo.currentTime);
+  };
+  fetchTvClipSound(channel).then(arrived, () => {
+    if (tuning !== tvTuning) return;
+    setTimeout(() => { // one more try before giving up
+      if (tuning !== tvTuning) return;
+      fetchTvClipSound(channel).then(arrived, () => {
+        if (tuning === tvTuning) tvClipSoundState = "failed";
+      });
+    }, 1000);
   });
 }
 
 function startTvClipSound(offset) {
+  tvOffSince = 0;
   stopTvClipSound();
   if (!tvAudio || !tvClipBuffer || tvClipSoundState !== "ready" || tvVideo.paused) return;
   const context = tvAudio.context;
@@ -1215,7 +1253,9 @@ function stopTvClipSound() {
 // Picture and sound each run at normal speed. Once the picture shows, if the two are more
 // than a moment apart (a slow start, a hiccup), the sound picks up where the picture is, so
 // the lips stay on the words. (Changing the video's speed instead made iPhones stall.)
-const TV_SYNC_LIMIT = 0.12; // seconds
+const TV_SYNC_LIMIT = 0.15; // seconds
+const TV_SYNC_PATIENCE = 600; // ms the picture must stay that far off before the sound is moved
+let tvOffSince = 0;
 
 function tvClipDrift() {
   const context = tvAudio.context;
@@ -1226,9 +1266,18 @@ function tvClipDrift() {
 function syncTvClip() {
   tvSyncFrame = 0;
   if (!tvClipSound || tvVideo.paused) return;
+  // A phone's video often freezes for a moment just after it starts and then catches up by
+  // itself; moving the sound for that would replay a bit of it. Only a picture that stays
+  // off for a while gets the sound moved to it.
   if (!tvSnowing() && Math.abs(tvClipDrift()) > TV_SYNC_LIMIT) {
-    startTvClipSound(tvVideo.currentTime);
-    return;
+    const now = performance.now();
+    if (!tvOffSince) tvOffSince = now;
+    if (now - tvOffSince > TV_SYNC_PATIENCE) {
+      startTvClipSound(tvVideo.currentTime);
+      return;
+    }
+  } else {
+    tvOffSince = 0;
   }
   tvSyncFrame = requestAnimationFrame(syncTvClip);
 }
@@ -1236,6 +1285,11 @@ function syncTvClip() {
 // Pausing, or the clip waiting for more of its file, stops the sound; playing again picks it
 // up where the picture is.
 tvVideo.addEventListener("pause", stopTvClipSound);
+tvVideo.addEventListener("play", updateTabTitle);
+tvVideo.addEventListener("pause", updateTabTitle);
+audioPlayer.addEventListener("play", updateTabTitle);
+audioPlayer.addEventListener("pause", updateTabTitle);
+audioPlayer.addEventListener("ended", updateTabTitle);
 tvVideo.addEventListener("waiting", stopTvClipSound);
 tvVideo.addEventListener("ended", stopTvClipSound);
 tvVideo.addEventListener("playing", () => {
@@ -1403,6 +1457,7 @@ function closeTv() {
   stopTvVoice();
   endTvSnow();
   closePopup(tvWindow, tvWindowFrame);
+  updateTabTitle();
 }
 
 tvButton.addEventListener("click", () => {
@@ -1636,3 +1691,37 @@ checkPressLink();
 
 // Last, once everything above is set up: open a shared song link.
 openSongLink();
+
+// Hover hint (only the lyrics buttons have one): a small label just above the mouse pointer. Only on computers with a mouse;
+// phones and tablets get none.
+(() => {
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const hint = document.createElement("div");
+  hint.className = "hover-hint";
+  hint.hidden = true;
+  document.body.append(hint);
+  let target = null;
+  const place = (event) => {
+    const gap = 10;
+    const width = hint.offsetWidth;
+    const height = hint.offsetHeight;
+    const x = Math.min(Math.max(4, event.clientX - width / 2), window.innerWidth - width - 4);
+    const y = event.clientY - height - gap < 4 ? event.clientY + 24 : event.clientY - height - gap;
+    hint.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  };
+  document.addEventListener("pointermove", (event) => {
+    const el = event.target instanceof Element ? event.target.closest("[data-hint]") : null;
+    if (el !== target) {
+      target = el;
+      hint.hidden = !el;
+      if (el) hint.textContent = el.dataset.hint;
+    } else if (el && hint.textContent !== el.dataset.hint) {
+      hint.textContent = el.dataset.hint; // play turned into pause under the pointer
+    }
+    if (el) place(event);
+  });
+  const hide = () => { target = null; hint.hidden = true; };
+  document.addEventListener("pointerdown", hide);
+  document.addEventListener("pointerleave", hide);
+  window.addEventListener("blur", hide);
+})();
