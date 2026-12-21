@@ -205,6 +205,7 @@
   }
 
   function draw() {
+    if (state === "playing") startButton.hidden = true;
     ctx.fillStyle = "#01086a";
     ctx.fillRect(0, 0, size, size);
     // a faint dotted grid, like squared paper
@@ -305,6 +306,19 @@
     drawPixels(on, x, y);
   }
 
+  const startButton = document.querySelector("#snake-start");
+  startButton.addEventListener("click", () => {
+    wakeSound();
+    play();
+  });
+  // shows the start button at a height on the board (y in canvas pixels), or hides it
+  function placeStart(y, label) {
+    if (y === null) { startButton.hidden = true; return; }
+    startButton.textContent = label;
+    startButton.style.top = `${(y / size) * 100}%`;
+    startButton.hidden = false;
+  }
+
   function drawMessage() {
     ctx.fillStyle = "rgba(1, 8, 106, 0.78)";
     ctx.fillRect(0, 0, size, size);
@@ -324,11 +338,13 @@
       ctx.font = small;
       ctx.fillText(`${nameForm.hidden ? "score" : "new high score"} ${score}`, size / 2, top + size * 0.1);
       if (!nameForm.hidden) drawNameLine(top + size * 0.195, small, touch);
+      placeStart(naming ? null : top + size * 0.2, "play again");
     } else {
       ctx.font = big;
       ctx.fillText(state === "paused" ? "paused" : "shoogsnake", size / 2, top);
       ctx.font = small;
-      ctx.fillText(touch ? "enter to play · arrows to steer" : "space to play · arrows to steer", size / 2, top + size * 0.11);
+      ctx.fillText(touch ? "arrows to steer" : "space to play · arrows to steer", size / 2, top + size * 0.09);
+      placeStart(top + size * 0.19, state === "paused" ? "resume" : "start");
     }
     if (withBoard) drawBoard(size * 0.52, small);
   }
@@ -336,23 +352,24 @@
   // the name you're typing, arcade style: the letters, a blinking cursor, a line under them
   function drawNameLine(y, small, touch) {
     const typed = nameInput.value;
+    const mid = size * 0.425; // the middle of the typing area, left of the enter button
     ctx.font = `${Math.round(size / 18)}px ${getComputedStyle(document.body).fontFamily}`;
     ctx.textAlign = "center";
     if (typed) {
       ctx.fillStyle = "#ffffff";
       const cursor = cursorOn ? "_" : " ";
-      ctx.fillText(typed + cursor, size / 2 + ctx.measureText("_").width / 2, y);
+      ctx.fillText(typed + cursor, mid + ctx.measureText("_").width / 2, y);
     } else {
       ctx.fillStyle = cursorOn ? "#ffffff" : "rgba(255, 255, 255, 0)";
-      ctx.fillText("_", size / 2, y);
+      ctx.fillText("_", mid, y);
     }
     ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
-    ctx.fillRect(size * 0.3, y + size * 0.035, size * 0.4, Math.max(1, size / 400));
+    ctx.fillRect(size * 0.22, y + size * 0.035, size * 0.41, Math.max(1, size / 400));
     ctx.font = small;
     ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
     // phones only open the keyboard on a tap, so ask for one until it's open
     const typing = document.activeElement === nameInput;
-    const hint = !touch ? "enter to save · esc to skip" : typing ? "tap done or enter to save" : "tap here to type your name";
+    const hint = !touch ? "esc to skip" : typing ? "" : "tap the line to type your name";
     ctx.fillText(hint, size / 2, y + size * 0.1);
   }
 
@@ -578,11 +595,7 @@
       return;
     }
     wakeSound();
-    touchStart = [event.clientX, event.clientY];
-    if (state !== "playing") {
-      play();
-      touchStart = null;
-    }
+    touchStart = state === "playing" ? [event.clientX, event.clientY] : null;
   });
   canvas.addEventListener("pointermove", (event) => {
     if (!touchStart || state !== "playing") return;
@@ -606,9 +619,7 @@
     key.addEventListener("pointerdown", (event) => {
       event.preventDefault(); // no zoom, no focus ring, no delay
       pressLook(key);
-      if (!nameForm.hidden) return; // not while typing a name
-      wakeSound();
-      if (state !== "playing") play();
+      if (state !== "playing") return; // the start button starts the game
       turn(key.dataset.dir);
     });
   });
@@ -623,7 +634,7 @@
     }
     wakeSound();
     if (state === "playing") pause();
-    else play();
+    else if (state === "paused") play();
   });
 
   // ---------- the window ----------
@@ -643,6 +654,7 @@
   }
   function close() {
     closeNameForm();
+    startButton.hidden = true;
     if (state === "playing") pause();
     stopSong();
     closePopup(win, frame);

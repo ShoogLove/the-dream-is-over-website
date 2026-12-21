@@ -1186,8 +1186,52 @@ footer {
   position: absolute;
   left: 20%;
   top: 45%;
-  width: 60%;
+  width: 62%;
   height: 9%;
+  display: grid;
+  grid-template-columns: 1fr 26%;
+  gap: 4%;
+}
+
+/* the enter button next to the name line */
+.snake-name-enter {
+  padding: 0;
+  border: 1px solid var(--foreground);
+  border-radius: 0;
+  background: var(--foreground);
+  color: var(--background);
+  font: inherit;
+  font-size: 13px;
+  touch-action: manipulation;
+  cursor: inherit;
+}
+
+/* the start / play again / resume button on top of the board */
+.snake-start {
+  position: absolute;
+  left: 50%;
+  width: 34%;
+  height: 9%;
+  padding: 0;
+  border: 1px solid var(--foreground);
+  border-radius: 0;
+  background: var(--foreground);
+  color: var(--background);
+  font: inherit;
+  font-size: 15px;
+  transform: translate(-50%, -50%);
+  touch-action: manipulation;
+  cursor: inherit;
+}
+
+.snake-start[hidden] {
+  display: none;
+}
+
+.snake-start:focus-visible,
+.snake-name-enter:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
 }
 
 .snake-name[hidden] {
