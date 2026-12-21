@@ -1218,6 +1218,70 @@ footer {
   cursor: text;
 }
 
+/* On-screen keys, for phones and tablets only: four arrows and enter, like an old Nokia. */
+.snake-pad {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .snake-pad {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12px 8px 0;
+  }
+
+  /* make room for the keys so the whole window still fits on the screen */
+  .snake-window {
+    width: min(560px, calc(100vw - 24px), calc(100vh - 290px));
+    width: min(560px, calc(100vw - 24px), calc(100dvh - 290px));
+  }
+}
+
+.snake-arrows {
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 38px);
+  gap: 4px;
+}
+
+.snake-key {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--foreground);
+  border-radius: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.snake-key svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.snake-key.is-pressed {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.snake-key-up { grid-area: 1 / 2; }
+.snake-key-left { grid-area: 2 / 1; }
+.snake-key-right { grid-area: 2 / 3; }
+.snake-key-down { grid-area: 3 / 2; }
+
+.snake-enter {
+  width: 96px;
+  height: 58px;
+}
+
 .snake-score {
   margin: 10px 0 0;
   font-size: 13px;

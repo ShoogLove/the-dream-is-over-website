@@ -328,7 +328,7 @@
       ctx.font = big;
       ctx.fillText(state === "paused" ? "paused" : "shoogsnake", size / 2, top);
       ctx.font = small;
-      ctx.fillText(touch ? "tap to play · swipe to steer" : "space to play · arrows to steer", size / 2, top + size * 0.11);
+      ctx.fillText(touch ? "enter to play · arrows to steer" : "space to play · arrows to steer", size / 2, top + size * 0.11);
     }
     if (withBoard) drawBoard(size * 0.52, small);
   }
@@ -352,7 +352,7 @@
     ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
     // phones only open the keyboard on a tap, so ask for one until it's open
     const typing = document.activeElement === nameInput;
-    const hint = !touch ? "enter to save · esc to skip" : typing ? "tap done to save" : "tap here to type your name";
+    const hint = !touch ? "enter to save · esc to skip" : typing ? "tap done or enter to save" : "tap here to type your name";
     ctx.fillText(hint, size / 2, y + size * 0.1);
   }
 
@@ -596,6 +596,35 @@
   canvas.addEventListener("pointerup", endTouch);
   canvas.addEventListener("pointercancel", endTouch);
   canvas.addEventListener("touchmove", (event) => event.preventDefault(), { passive: false });
+
+  // ---------- on-screen keys (phones and tablets only; hidden by CSS elsewhere) ----------
+  function pressLook(key) {
+    key.classList.add("is-pressed");
+    setTimeout(() => key.classList.remove("is-pressed"), 120);
+  }
+  document.querySelectorAll(".snake-key[data-dir]").forEach((key) => {
+    key.addEventListener("pointerdown", (event) => {
+      event.preventDefault(); // no zoom, no focus ring, no delay
+      pressLook(key);
+      if (!nameForm.hidden) return; // not while typing a name
+      wakeSound();
+      if (state !== "playing") play();
+      turn(key.dataset.dir);
+    });
+  });
+  const enterKey = document.querySelector("#snake-enter");
+  enterKey.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    pressLook(enterKey);
+    if (!nameForm.hidden) { // saves the name
+      if (nameInput.value.trim()) nameForm.requestSubmit();
+      else nameInput.focus();
+      return;
+    }
+    wakeSound();
+    if (state === "playing") pause();
+    else play();
+  });
 
   // ---------- the window ----------
   function open() {
