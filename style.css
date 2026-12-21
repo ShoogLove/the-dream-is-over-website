@@ -932,6 +932,11 @@ footer {
   text-transform: lowercase;
 }
 
+.snake-name input::placeholder {
+  color: var(--foreground);
+  opacity: 0.55;
+}
+
 
 .lyrics-text {
   position: relative;
@@ -1154,6 +1159,71 @@ footer {
 }
 
 /* Contact window: centered, same frame as the credits windows. */
+/* Snake: a square board, the score under it. */
+.snake-window {
+  /* as big as the screen allows, up to 560px; leaves room for the title bar and the score */
+  width: min(560px, calc(100vw - 24px), calc(100vh - 130px));
+  width: min(560px, calc(100vw - 24px), calc(100dvh - 130px));
+}
+
+.snake-board {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--foreground);
+  touch-action: none; /* swipes steer the snake instead of scrolling the page */
+  cursor: inherit;
+}
+
+.snake-stage {
+  position: relative;
+}
+
+/* The name after a high score is typed into this invisible field; the board draws what you
+   type (with a blinking cursor) in the game's own font. The field sits over that line, so
+   tapping it on a phone brings up the keyboard. */
+.snake-name {
+  position: absolute;
+  left: 20%;
+  top: 45%;
+  width: 60%;
+  height: 9%;
+}
+
+.snake-name[hidden] {
+  display: none;
+}
+
+.snake-name label,
+.snake-name-buttons {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.snake-name input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px; /* 16px stops iPhones from zooming in */
+  opacity: 0;
+  cursor: text;
+}
+
+.snake-score {
+  margin: 10px 0 0;
+  font-size: 13px;
+  text-align: center;
+}
+
 .contact-window {
   left: 50%;
   width: min(320px, calc(100vw - 32px));
@@ -1887,7 +1957,7 @@ html.intro-open {
   left: 50%;
   bottom: 14px;
   z-index: 200;
-  grid-template-columns: repeat(4, 84px);
+  grid-template-columns: repeat(5, 84px);
   gap: 14px;
   margin: 0;
   transform: translateX(-50%);
@@ -1912,6 +1982,7 @@ body:has(#press-room:not([hidden])) #bio-button,
 body:has(#contact-window:not([hidden])) #contact-button,
 body:has(#credits-window:not([hidden])) #credits-button,
 body:has(#tv-window:not([hidden])) #tv-button,
+body:has(#snake-window:not([hidden])) #snake-button,
 .site-menu button:focus-visible {
   outline: 0;
   background: var(--foreground);
@@ -1926,6 +1997,8 @@ body:has(#contact-window:not([hidden])) #contact-button img,
 #contact-button:focus-visible img { content: var(--contact-blue); }
 body:has(#tv-window:not([hidden])) #tv-button img,
 #tv-button:focus-visible img { content: var(--tv-blue); }
+body:has(#snake-window:not([hidden])) #snake-button img,
+#snake-button:focus-visible img { content: var(--snake-blue); }
 
 @media (hover: hover) {
   .site-menu button:hover {
@@ -1938,10 +2011,12 @@ body:has(#tv-window:not([hidden])) #tv-button img,
   #credits-button:hover img { content: var(--credits-blue); }
   #contact-button:hover img { content: var(--contact-blue); }
   #tv-button:hover img { content: var(--tv-blue); }
+  #snake-button:hover img { content: var(--snake-blue); }
 }
 
 /* The same icons as in images/, with blue lines. */
 :root {
+  --snake-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E%3Cpath d='M8 34h8v-8h8v-8h8v-8h6'/%3E%3Ccircle cx='38' cy='10' r='2.5' fill='%2301086a'/%3E%3C/g%3E%3C/svg%3E");
   --bio-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Cpath d='M4 24c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S10 33 4 24z'/%3E%3Ccircle cx='24' cy='24' r='6'/%3E %3C/g%3E%3Crect x='22' y='22' width='4' height='4' fill='%2301086a'/%3E%3C/svg%3E");
   --credits-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Ccircle cx='24' cy='15' r='7'/%3E%3Cpath d='M10 41c1-11 7-17 14-17s13 6 14 17z'/%3E %3C/g%3E%3C/svg%3E");
   --contact-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E %3Cg fill='none' stroke='%2301086a' stroke-width='3'%3E %3Cpath d='M6 10h36v28H6z'/%3E%3Cpath d='M7 12l17 14 17-14'/%3E%3Cpath d='M7 36l12-12M41 36L29 24'/%3E %3C/g%3E%3C/svg%3E");
@@ -1957,7 +2032,7 @@ body:has(#tv-window:not([hidden])) #tv-button img,
     left: 0;
     bottom: 0;
     width: 100%;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 0;
     border-top: 1px solid var(--foreground);
     background: var(--background); /* the songs scroll behind it */
