@@ -23,7 +23,7 @@
   // made from the master from 0:16.85, one loop before the singing comes in. It opens with a
   // 0.3 s tape spin-up (slow and low, speeding up into the song), baked into the file. It
   // plays at normal speed, so the browser never has to change it.
-  const SONG = "audio/snake-song.m4a?v=4";
+  const SONG = "audio/snake-song.m4a?v=5";
   const SONG_SPEED = 1;
   const SONG_FROM = 0; // a new game: with the spin-up
   const SONG_LOOP_FROM = 0.3; // when the song comes round again: straight in, no spin-up
@@ -676,7 +676,7 @@
   function startSong(resume) {
     clearInterval(tapeTimer);
     if (!song.src) song.src = SONG;
-    if (!host.src) { host.src = "audio/snake-host.m4a"; host.load(); }
+    if (!host.src) { host.src = "audio/snake-host.m4a?v=2"; host.load(); }
     wakeSound();
     stopHost();
     song.preservesPitch = false; // faster AND higher, like a tape running fast
@@ -736,7 +736,7 @@
     if (crunchReady) return;
     crunchReady = true;
     crunches.forEach((a) => {
-      a.src = "audio/snake-eat.m4a?v=6";
+      a.src = "audio/snake-eat.m4a?v=7";
       // silent twice over (muted and volume 0); it only gets its sound back when the snake eats
       a.muted = true;
       a.volume = 0;
@@ -792,7 +792,7 @@
   title.preload = "none";
   title.loop = true;
   function startTitle() {
-    if (!title.src) title.src = "audio/snake-title.m4a?v=2";
+    if (!title.src) title.src = "audio/snake-title.m4a?v=3";
     if (album && !album.paused) album.pause();
     const tv = document.querySelector("#tv-video");
     if (tv && !tv.paused) tv.pause();
@@ -892,6 +892,8 @@
     // the opening screen gets its music right away, inside the click (phones only allow
     // sound that starts there); a paused game keeps quiet until you resume
     if (state !== "paused" && state !== "playing") startTitle();
+    // fetch the game song while the start screen is up, so it plays the moment you press start
+    if (!song.src) { song.preload = "auto"; song.src = SONG; song.load(); }
     loadBoard();
     openPopup(win);
     requestAnimationFrame(() => {
