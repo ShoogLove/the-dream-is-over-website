@@ -872,20 +872,6 @@
       turn(key.dataset.dir);
     });
   });
-  const enterKey = document.querySelector("#snake-enter");
-  enterKey.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    pressLook(enterKey);
-    if (!nameForm.hidden) { // saves the name
-      if (nameInput.value.trim()) nameForm.requestSubmit();
-      else nameInput.focus();
-      return;
-    }
-    wakeSound();
-    if (state === "playing") pause();
-    else if (state === "paused") play();
-  });
-
   // ---------- the window ----------
   function open() {
     wakeSound();

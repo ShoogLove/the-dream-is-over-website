@@ -1313,7 +1313,7 @@ footer {
   cursor: text;
 }
 
-/* On-screen keys, for phones and tablets only: four arrows and enter, like an old Nokia. */
+/* On-screen keys, for phones and tablets only: four arrows, like an old Nokia. */
 .snake-pad {
   display: none;
 }
@@ -1322,7 +1322,7 @@ footer {
   .snake-pad {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     margin: 12px 8px 0;
   }
 
@@ -1371,11 +1371,6 @@ footer {
 .snake-key-left { grid-area: 2 / 1; }
 .snake-key-right { grid-area: 2 / 3; }
 .snake-key-down { grid-area: 3 / 2; }
-
-.snake-enter {
-  width: 96px;
-  height: 58px;
-}
 
 .snake-score {
   margin: 10px 0 0;
