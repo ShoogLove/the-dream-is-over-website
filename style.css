@@ -1179,6 +1179,22 @@ footer {
   position: relative;
 }
 
+/* Arcade bulbs around the board, drawn by snake.js: round ones with a glow, a little outside
+   the board like a cinema sign. The margin leaves room for them inside the window; clicks
+   pass through them to the board. */
+.snake-window .snake-stage {
+  margin: 8px 8px 20px;
+}
+
+.snake-lights {
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  pointer-events: none;
+}
+
 /* The name after a high score is typed into this invisible field; the board draws what you
    type (with a blinking cursor) in the game's own font. The field sits over that line, so
    tapping it on a phone brings up the keyboard. */
@@ -1215,13 +1231,48 @@ footer {
   padding: 0;
   border: 1px solid var(--foreground);
   border-radius: 0;
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--background);
+  color: var(--foreground);
   font: inherit;
   font-size: 15px;
   transform: translate(-50%, -50%);
   touch-action: manipulation;
   cursor: inherit;
+}
+
+/* fills white on hover, like the other buttons on the site */
+@media (hover: hover) {
+  .snake-start:hover {
+    background: var(--foreground);
+    color: var(--background);
+  }
+}
+
+.snake-start:active {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+/* before the first game the start button blinks, like an arcade waiting for a coin.
+   It stays put while the mouse is on it or it has focus. */
+.snake-start.is-blinking {
+  animation: snake-press-start 1.1s steps(1, end) infinite;
+}
+
+.snake-start.is-blinking:hover,
+.snake-start.is-blinking:focus-visible {
+  animation: none;
+}
+
+@keyframes snake-press-start {
+  0% { opacity: 1; }
+  62% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snake-start.is-blinking {
+    animation: none;
+  }
 }
 
 .snake-start[hidden] {

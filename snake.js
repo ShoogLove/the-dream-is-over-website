@@ -196,6 +196,7 @@
     if (eats) {
       score += 1;
       bip();
+      lightsFlash("eat");
       stepMs = Math.max(FASTEST_MS, stepMs - 3);
       showScore();
       placeFood();
@@ -315,13 +316,16 @@
   function placeStart(y, label) {
     if (y === null) { startButton.hidden = true; return; }
     startButton.textContent = label;
+    startButton.classList.toggle("is-blinking", state === "ready"); // "press start", arcade style
     startButton.style.top = `${(y / size) * 100}%`;
     startButton.hidden = false;
   }
 
   function drawMessage() {
-    ctx.fillStyle = "rgba(1, 8, 106, 0.78)";
+    // before the first game: the snake plays by itself, dimmed, behind the start button
+    ctx.fillStyle = state === "ready" ? "rgba(1, 8, 106, 0.55)" : "rgba(1, 8, 106, 0.78)";
     ctx.fillRect(0, 0, size, size);
+    if (state === "ready") { placeStart(size / 2, "start"); return; }
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -410,6 +414,8 @@
   function play() {
     const resume = state === "paused";
     if (state === "over" || state === "ready") reset();
+    cancelAnimationFrame(demoLoop);
+    stopTitle();
     state = "playing";
     startSong(resume);
     lastStep = performance.now();
@@ -436,8 +442,226 @@
     mine = -1;
     if (makesTheBoard(score)) askForName(); // straight away, with "the dream is over"
     draw();
+    lightsFlash("over");
     tapeStop();
     sayItsOver();
+  }
+
+  // ---------- attract mode ----------
+  // Before the first game the snake plays by itself behind the start button, like an arcade
+  // cabinet waiting for a coin. It heads for the dish but never into a corner it can't get out
+  // of, and starts over when it gets long. No sound, no score.
+  const DEMO_MS = 120;
+  const DEMO_LONGEST = 24;
+  let demoLoop = 0;
+  let demoLast = 0;
+
+  function demoDish() { // its own name, so the tests that pick where the dish goes don't see it
+    const free = [];
+    for (let x = 1; x < CELLS - 1; x++) {
+      for (let y = 1; y < CELLS - 1; y++) {
+        if (!snake.some(([sx, sy]) => sx === x && sy === y)) free.push([x, y]);
+      }
+    }
+    food = free[Math.floor(Math.random() * free.length)];
+  }
+
+  function demoReset() {
+    const mid = Math.floor(CELLS / 2);
+    snake = [[mid, mid], [mid - 1, mid], [mid - 2, mid]];
+    dir = "right";
+    queue = [];
+    demoDish();
+  }
+
+  // how many squares the head could still reach from here
+  function room(head, body) {
+    const taken = new Set(body.map(([x, y]) => x * CELLS + y));
+    const seen = new Set([head[0] * CELLS + head[1]]);
+    const todo = [head];
+    while (todo.length) {
+      const [x, y] = todo.pop();
+      Object.values(DIRS).forEach(([dx, dy]) => {
+        const nx = x + dx;
+        const ny = y + dy;
+        const key = nx * CELLS + ny;
+        if (nx < 0 || ny < 0 || nx >= CELLS || ny >= CELLS || taken.has(key) || seen.has(key)) return;
+        seen.add(key);
+        todo.push([nx, ny]);
+      });
+    }
+    return seen.size;
+  }
+
+  function demoStep() {
+    let pick = null;
+    Object.keys(DIRS).forEach((name) => {
+      if (name === OPPOSITE[dir]) return;
+      const [dx, dy] = DIRS[name];
+      const head = [snake[0][0] + dx, snake[0][1] + dy];
+      const eats = head[0] === food[0] && head[1] === food[1];
+      const body = eats ? snake : snake.slice(0, -1);
+      if (head[0] < 0 || head[1] < 0 || head[0] >= CELLS || head[1] >= CELLS
+        || body.some(([x, y]) => x === head[0] && y === head[1])) return;
+      const space = room(head, body);
+      const option = {
+        name,
+        safe: space > snake.length,
+        space,
+        far: Math.abs(head[0] - food[0]) + Math.abs(head[1] - food[1]),
+      };
+      const better = !pick
+        || (option.safe && !pick.safe)
+        || (option.safe === pick.safe && (option.safe ? option.far < pick.far : option.space > pick.space));
+      if (better) pick = option;
+    });
+    if (!pick) { demoReset(); return; }
+    dir = pick.name;
+    const [dx, dy] = DIRS[dir];
+    const head = [snake[0][0] + dx, snake[0][1] + dy];
+    snake.unshift(head);
+    if (head[0] === food[0] && head[1] === food[1]) {
+      if (snake.length >= DEMO_LONGEST) demoReset();
+      else demoDish();
+    } else {
+      snake.pop();
+    }
+  }
+
+  function demoTick(now) {
+    demoLoop = 0;
+    if (state !== "ready" || win.hidden) return;
+    if (now - demoLast >= DEMO_MS) {
+      demoLast = now;
+      demoStep();
+      draw();
+    }
+    demoLoop = requestAnimationFrame(demoTick);
+  }
+
+  function startDemo() {
+    cancelAnimationFrame(demoLoop);
+    demoReset();
+    demoLast = performance.now();
+    demoLoop = requestAnimationFrame(demoTick);
+  }
+
+  // ---------- arcade lights ----------
+  // A row of round bulbs runs around the board, just outside it, like the sign on an arcade
+  // cabinet or a cinema. They dance
+  // through a few patterns, a few seconds each, all the time the window is open. Unlit bulbs
+  // stay faintly visible, like real ones. Eating flashes them all; crashing blinks them.
+  const lights = document.createElement("canvas");
+  lights.className = "snake-lights";
+  lights.setAttribute("aria-hidden", "true");
+  canvas.parentElement.append(lights);
+  const lctx = lights.getContext("2d");
+  const LIGHT_PAD = 24; // css px the bulb canvas sticks out past the board on each side
+  const BULB_OUT = 11; // how far outside the board's edge the bulbs sit
+  const BULB = 9; // bulb size, css px
+  const BULB_GAP = 17; // from one bulb to the next
+  const BULB_GLOW = 6;
+  const LIGHT_MS = 130;
+  const PATTERN_TICKS = 36; // about 4 seconds each
+  const stillLights = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let bulbs = []; // [x, y] of each bulb, clockwise from the top left corner
+  let lightsWide = 0;
+  let lightsTimer = 0;
+  let lightTick = 0;
+  let pattern = 0;
+  let flash = null; // { kind, until }
+
+  function placeBulbs() {
+    const wide = lights.clientWidth;
+    if (!wide || wide === lightsWide) return;
+    lightsWide = wide;
+    const dpr = window.devicePixelRatio || 1;
+    lights.width = Math.round(wide * dpr);
+    lights.height = Math.round(wide * dpr);
+    lctx.setTransform(lights.width / wide, 0, 0, lights.height / wide, 0, 0);
+    // the bulbs' centres run round the board, a little outside it
+    const lo = LIGHT_PAD + 0.5 - BULB_OUT;
+    const hi = wide - LIGHT_PAD - 0.5 + BULB_OUT;
+    const per = Math.max(4, Math.round((hi - lo) / BULB_GAP));
+    const step = (hi - lo) / per;
+    bulbs = [];
+    for (let i = 0; i < per; i++) bulbs.push([lo + i * step, lo]); // top, going right
+    for (let i = 0; i < per; i++) bulbs.push([hi, lo + i * step]); // right, going down
+    for (let i = 0; i < per; i++) bulbs.push([hi - i * step, hi]); // bottom, going left
+    for (let i = 0; i < per; i++) bulbs.push([lo, hi - i * step]); // left, going up
+  }
+
+  // is bulb i lit at tick t? one function per dance
+  const DANCES = [
+    (i, t) => (i + t) % 3 === 0, // chase: every third bulb, running round
+    (i, t) => (i + Math.floor(t / 3)) % 2 === 0, // alternate: odd and even swap, like a sign
+    (i, t, n) => { // fill up round the board, then empty again
+      const at = t % (n * 2 / 3 | 0);
+      const reach = at * 3;
+      return reach < n ? i < reach : i >= reach - n;
+    },
+    (i, t, n) => { // two comets with tails, chasing each other
+      const head = (t * 2) % n;
+      const back = (i - head + n) % n;
+      const back2 = (i - (head + n / 2) + n) % n;
+      return back > n - 6 || back2 > n - 6;
+    },
+    (i, t, n) => { // from the middle of each side out to the corners and back
+      const side = n / 4;
+      const along = i % side;
+      const fromMiddle = Math.abs(along - side / 2);
+      const wave = Math.abs((t % (side)) - side / 2);
+      return Math.abs(fromMiddle - wave) < 1.5;
+    },
+    (i, t) => Math.floor(t / 3) % 2 === 0, // all together, on and off
+  ];
+
+  function lightsFlash(kind) {
+    flash = { kind, until: lightTick + (kind === "eat" ? 3 : 9) };
+  }
+
+  function drawLights() {
+    placeBulbs();
+    const n = bulbs.length;
+    if (!n) return;
+    const wide = lightsWide;
+    lctx.clearRect(0, 0, wide, wide);
+    const t = lightTick;
+    let lit;
+    if (stillLights.matches) lit = (i) => i % 2 === 0;
+    else if (flash && t < flash.until) lit = flash.kind === "eat" ? () => true : () => (t % 3) !== 2 && Math.floor(t / 1.5) % 2 === 0;
+    else {
+      flash = null;
+      const dance = DANCES[pattern % DANCES.length];
+      lit = (i) => dance(i, t, n);
+    }
+    bulbs.forEach(([x, y], i) => {
+      const on = lit(i);
+      lctx.fillStyle = on ? "#ffffff" : "rgba(255, 255, 255, 0.14)";
+      lctx.shadowColor = on ? "rgba(255, 255, 255, 0.9)" : "transparent";
+      lctx.shadowBlur = on ? BULB_GLOW : 0;
+      lctx.beginPath();
+      lctx.arc(x, y, BULB / 2, 0, Math.PI * 2);
+      lctx.fill();
+    });
+    lctx.shadowBlur = 0;
+  }
+
+  function lightsOn() {
+    clearInterval(lightsTimer);
+    lightsWide = 0;
+    drawLights();
+    lightsTimer = setInterval(() => {
+      if (document.hidden) return;
+      lightTick += 1;
+      if (lightTick % PATTERN_TICKS === 0) pattern += 1;
+      drawLights();
+    }, LIGHT_MS);
+  }
+
+  function lightsOff() {
+    clearInterval(lightsTimer);
+    lightsTimer = 0;
   }
 
   // ---------- the song, sped up ----------
@@ -557,9 +781,34 @@
     song.pause();
     stopHost();
   }
+
+  // ---------- title music ----------
+  // On the opening screen: the chorus of "Salty" as 8-bit game music (a Game Boy square
+  // wave lead, arpeggio chords, triangle bass, noise drums), looping until you press start.
+  // The file is the loop three times over, so the tiny gap where an audio file restarts
+  // only comes every minute and a half.
+  const album = document.querySelector("#audio-player");
+  const title = new Audio();
+  title.preload = "none";
+  title.loop = true;
+  function startTitle() {
+    if (!title.src) title.src = "audio/snake-title.m4a?v=1";
+    if (album && !album.paused) album.pause();
+    const tv = document.querySelector("#tv-video");
+    if (tv && !tv.paused) tv.pause();
+    try { title.currentTime = 0; } catch (error) { /* not loaded yet: it starts at 0 anyway */ }
+    title.play().catch(() => {});
+  }
+  function stopTitle() {
+    title.pause();
+  }
+  // the album or the TV starting quiets the title music too
+  document.addEventListener("play", (event) => {
+    if (event.target === album || event.target.tagName === "VIDEO") stopTitle();
+  }, true);
   // If the album or the TV starts, the game's song makes way.
   document.addEventListener("play", (event) => {
-    if (event.target !== song && event.target !== host && !crunches.includes(event.target) && !song.paused) {
+    if (event.target !== song && event.target !== host && event.target !== title && !crunches.includes(event.target) && !song.paused) {
       pause();
       stopSong();
     }
@@ -640,6 +889,9 @@
   // ---------- the window ----------
   function open() {
     wakeSound();
+    // the opening screen gets its music right away, inside the click (phones only allow
+    // sound that starts there); a paused game keeps quiet until you resume
+    if (state !== "paused" && state !== "playing") startTitle();
     loadBoard();
     openPopup(win);
     requestAnimationFrame(() => {
@@ -648,8 +900,10 @@
       if (state !== "paused") {
         state = "ready";
         reset();
+        startDemo();
       }
       draw();
+      lightsOn();
     });
   }
   function close() {
@@ -657,6 +911,8 @@
     startButton.hidden = true;
     if (state === "playing") pause();
     stopSong();
+    stopTitle();
+    lightsOff();
     closePopup(win, frame);
   }
 
@@ -669,7 +925,12 @@
     draw();
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) pause();
+    if (document.hidden) {
+      pause();
+      stopTitle();
+    } else if (!win.hidden && state === "ready" && title.src && title.paused && (!album || album.paused)) {
+      title.play().catch(() => {}); // back on the tab: the title music carries on
+    }
   });
 
   showScore();
