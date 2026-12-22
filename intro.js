@@ -30,7 +30,7 @@
   const message = document.querySelector("#intro-message");
   const percent = document.querySelector("#intro-percent");
   const fill = document.querySelector("#intro-fill");
-  new Image().src = "images/cloche-open-smiling.png";
+  new Image().src = "images/cloche-open-smiling.webp";
 
   intro.hidden = false;
   document.documentElement.classList.add("intro-open");
@@ -44,7 +44,7 @@
     if (value === 100) {
       document.querySelector("#intro-loading").textContent = "ready.";
       message.textContent = "the dream is over.";
-      image.src = "images/cloche-open-smiling.png";
+      image.src = "images/cloche-open-smiling.webp";
       setTimeout(close, END_MS);
     }
   }, (LENGTH_MS * i) / (STEPS.length - 1)));

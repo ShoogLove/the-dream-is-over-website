@@ -24,6 +24,7 @@
   // 0.3 s tape spin-up (slow and low, speeding up into the song), baked into the file. It
   // plays at normal speed, so the browser never has to change it.
   const SONG = "audio/snake-song.m4a?v=5";
+  const TITLE = "audio/snake-title.m4a?v=3"; // the start screen's 8-bit Salty (see "title music")
   const SONG_SPEED = 1;
   const SONG_FROM = 0; // a new game: with the spin-up
   const SONG_LOOP_FROM = 0.3; // when the song comes round again: straight in, no spin-up
@@ -792,13 +793,17 @@
   title.preload = "none";
   title.loop = true;
   function startTitle() {
-    if (!title.src) title.src = "audio/snake-title.m4a?v=3";
+    if (!title.src) title.src = TITLE;
     if (album && !album.paused) album.pause();
     const tv = document.querySelector("#tv-video");
     if (tv && !tv.paused) tv.pause();
     try { title.currentTime = 0; } catch (error) { /* not loaded yet: it starts at 0 anyway */ }
     title.play().catch(() => {});
   }
+  // the loading page fetches these in the background once the album's songs are in (script.js)
+  window.addEventListener("warm-extras", () => {
+    [TITLE, SONG].forEach((url) => fetch(url, { priority: "low" }).then((r) => r.arrayBuffer()).catch(() => {}));
+  }, { once: true });
   function stopTitle() {
     title.pause();
   }

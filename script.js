@@ -53,7 +53,7 @@ let activeTrack = null;
 let animationTimer = null;
 
 const foldCursorImage = document.createElement("img");
-foldCursorImage.src = "images/cursor-glove-fold.png";
+foldCursorImage.src = "images/cursor-glove-fold-90.png";
 foldCursorImage.alt = "";
 foldCursorImage.className = "click-fold-cursor";
 foldCursorImage.draggable = false;
@@ -158,7 +158,7 @@ function resetTrackButtons() {
 function animateCloche(openImage, closedFor = 700) {
   lastHead = openImage;
   clearTimeout(animationTimer);
-  illustration.src = "images/cloche-closed.png";
+  illustration.src = "images/cloche-closed.webp";
 
   animationTimer = setTimeout(() => {
     illustration.src = openImage;
@@ -175,9 +175,9 @@ let headClicks = 0;
 // lid lifts on a different face. Clicks alternate between two takes: the
 // original, and one with a dramatic pause ("the dream ... is over").
 const CLOCHE_HEADS = [
-  "images/cloche-open.png",
-  "images/cloche-open-smiling.png",
-  "images/cloche-open-sunglasses.png",
+  "images/cloche-open.webp",
+  "images/cloche-open-smiling.webp",
+  "images/cloche-open-sunglasses.webp",
 ];
 const VOICE_FILES = [
   "audio/voice-the-dream-is-over.m4a",          // 0: original
@@ -208,7 +208,7 @@ function revealNewHead() {
 }
 
 // Load every face and the closed lid up front, so swaps are instant.
-["images/cloche-closed.png", ...CLOCHE_HEADS].forEach((src) => { new Image().src = src; });
+["images/cloche-closed.webp", ...CLOCHE_HEADS].forEach((src) => { new Image().src = src; });
 
 // Music gets quieter while Fred speaks.
 let musicDucked = false;
@@ -502,7 +502,7 @@ async function playTrack(track, { animate = true } = {}) {
 
   resetTrackButtons();
   if (animate) {
-    animateCloche(track.dataset.openImage || "images/cloche-open.png");
+    animateCloche(track.dataset.openImage || "images/cloche-open.webp");
   }
 
   activeTrack = track;
@@ -533,12 +533,20 @@ async function playTrack(track, { animate = true } = {}) {
 const SONG_START_BYTES = 393215; // about 12 seconds of each song
 function warmSongStarts() {
   if (navigator.connection && navigator.connection.saveData) return;
-  tracks.forEach((track) => {
-    if (!track.dataset.src) return;
+  const songs = [...tracks].filter((track) => track.dataset.src).map((track) =>
     fetch(track.dataset.src, { headers: { Range: `bytes=0-${SONG_START_BYTES}` } })
       .then((response) => response.arrayBuffer())
-      .catch(() => {}); // no problem: that song just starts the normal way
+      .catch(() => {})); // no problem: that song just starts the normal way
+  // Then, once the songs are in, the snake's music and the TV's first channel, quietly in the
+  // background, so they start the moment they're opened. The snake fetches its own (snake.js).
+  Promise.all(songs).then(() => {
+    window.dispatchEvent(new Event("warm-extras"));
+    [tvFile(1, "jpg"), tvFile(1, "mp4"), tvStatic.getAttribute("src"), "audio/tv-clip-01.m4a?v=1", tvVoiceFile(1),
+      ...[...tvStaticSounds].map((sound) => sound.getAttribute("src"))].forEach(warmFile);
   });
+}
+function warmFile(url) {
+  fetch(url, { priority: "low" }).then((response) => response.arrayBuffer()).catch(() => {});
 }
 if (document.readyState === "complete") warmSongStarts();
 else window.addEventListener("load", warmSongStarts, { once: true });
@@ -1385,9 +1393,12 @@ function stopTvVoice() {
   setTvMusicLevel(1, 0.05);
 }
 
+function tvVoiceFile(n) {
+  return `audio/tv-voice-${String(n).padStart(2, "0")}.m4a?v=5`;
+}
 function loadTvVoice(n) {
   stopTvVoice();
-  tvVoice.src = `audio/tv-voice-${String(n).padStart(2, "0")}.m4a?v=5`;
+  tvVoice.src = tvVoiceFile(n);
   tvVoice.preload = "auto";
 }
 
