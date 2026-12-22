@@ -792,7 +792,7 @@
   title.preload = "none";
   title.loop = true;
   function startTitle() {
-    if (!title.src) title.src = "audio/snake-title.m4a?v=1";
+    if (!title.src) title.src = "audio/snake-title.m4a?v=2";
     if (album && !album.paused) album.pause();
     const tv = document.querySelector("#tv-video");
     if (tv && !tv.paused) tv.pause();
