@@ -541,12 +541,25 @@ function warmSongStarts() {
   // background, so they start the moment they're opened. The snake fetches its own (snake.js).
   Promise.all(songs).then(() => {
     window.dispatchEvent(new Event("warm-extras"));
-    [tvFile(1, "jpg"), tvFile(1, "mp4"), tvStatic.getAttribute("src"), "audio/tv-clip-01.m4a?v=1", tvVoiceFile(1),
-      ...[...tvStaticSounds].map((sound) => sound.getAttribute("src"))].forEach(warmFile);
+    [tvFile(1, "jpg"), "audio/tv-clip-01.m4a?v=1"].forEach(warmFile);
+    // sound and video files are fetched by players, the same way the TV will ask for them
+    // (the server keeps a separate copy for each way of asking)
+    tvStatic.preload = "auto";
+    tvStaticSounds.forEach((sound) => { sound.preload = "auto"; });
+    warmMedia("video", tvFile(1, "mp4"));
+    warmMedia("audio", tvVoiceFile(1));
   });
 }
 function warmFile(url) {
   fetch(url, { priority: "low" }).then((response) => response.arrayBuffer()).catch(() => {});
+}
+const warmPlayers = []; // kept, so the browser doesn't drop them half-way
+function warmMedia(kind, url) {
+  const player = document.createElement(kind);
+  player.muted = true;
+  player.preload = "auto";
+  player.src = url;
+  warmPlayers.push(player);
 }
 if (document.readyState === "complete") warmSongStarts();
 else window.addEventListener("load", warmSongStarts, { once: true });

@@ -802,7 +802,9 @@
   }
   // the loading page fetches these in the background once the album's songs are in (script.js)
   window.addEventListener("warm-extras", () => {
-    [TITLE, SONG].forEach((url) => fetch(url, { priority: "low" }).then((r) => r.arrayBuffer()).catch(() => {}));
+    // straight into the players that will play them
+    if (!title.src) { title.preload = "auto"; title.src = TITLE; }
+    if (!song.src) { song.preload = "auto"; song.src = SONG; }
   }, { once: true });
   function stopTitle() {
     title.pause();
