@@ -541,7 +541,7 @@ function warmSongStarts() {
   // background, so they start the moment they're opened. The snake fetches its own (snake.js).
   Promise.all(songs).then(() => {
     window.dispatchEvent(new Event("warm-extras"));
-    [tvFile(1, "jpg"), "audio/tv-clip-01.m4a?v=1"].forEach(warmFile);
+    [tvFile(1, "jpg"), "audio/tv-clip-01.m4a?v=3"].forEach(warmFile);
     // sound and video files are fetched by players, the same way the TV will ask for them
     // (the server keeps a separate copy for each way of asking)
     tvStatic.preload = "auto";
@@ -915,7 +915,7 @@ contactWindowClose.addEventListener("click", () => {
 });
 
 // ---------- TV: clips of shoogy singing ----------
-// Channels are videos/tv-01.mp4 … tv-09.mp4 (each with a .jpg still), in this order.
+// Channels are videos/tv-01.mp4 … tv-07.mp4 (each with a .jpg still), in this order.
 // "start" is the second of the album song where the clip begins, so the clip's
 // time plus "start" finds the right line in TV_SUBTITLES.
 // Only one sound at a time: the TV pauses the album, and the album pauses the TV.
@@ -972,14 +972,12 @@ const TV_SUBTITLES = {
 
 const TV_CHANNELS = [ // ordered so the same song never comes twice in a row
   { song: "Salty", start: 135.89 },
+  { song: "Epiphany", start: 8.06 },
   { song: "Love Will Fall In Me", start: 170.50 },
   { song: "The Dream Is Over", start: 16.93 },
   { song: "Wishful Thinking", start: 129.81 },
-  { song: "Love Will Fall In Me", start: 167.30 },
-  { song: "Epiphany", start: 8.06 },
+  { song: "Love Will Fall In Me", start: 170.50 }, // starts right on the music
   { song: "The Dream Is Over", start: 20.09 },
-  { song: "Wishful Thinking", start: 127.72 },
-  { song: "Love Will Fall In Me", start: 170.54 },
 ];
 const tvButton = document.querySelector("#tv-button");
 const tvWindow = document.querySelector("#tv-window");
@@ -992,7 +990,7 @@ let tvChannel = 1;
 let tvCues = [];
 
 function tvFile(n, ext) {
-  return `videos/tv-${String(n).padStart(2, "0")}.${ext}?v=4`;
+  return `videos/tv-${String(n).padStart(2, "0")}.${ext}?v=6`;
 }
 
 // Snow between channels: a real TV-static clip (videos/tv-static.mp4, from
@@ -1211,7 +1209,7 @@ function loadTvSound(url) {
 function fetchTvClipSound(n) {
   let sound = tvClipBuffers.get(n);
   if (!sound) {
-    sound = loadTvSound(`audio/tv-clip-${String(n).padStart(2, "0")}.m4a?v=1`);
+    sound = loadTvSound(`audio/tv-clip-${String(n).padStart(2, "0")}.m4a?v=3`);
     sound.catch(() => tvClipBuffers.delete(n)); // try again next time
   }
   tvClipBuffers.delete(n);
@@ -1255,7 +1253,9 @@ function startTvClipSound(offset) {
   const source = context.createBufferSource();
   source.buffer = tvClipBuffer;
   source.connect(tvAudio.gain);
-  const at = Math.min(Math.max(0, offset), tvClipBuffer.duration);
+  // headphones (Bluetooth most of all) play sound a moment late: start that much further in,
+  // so what you hear lines up with the picture
+  const at = Math.min(Math.max(0, offset + (context.outputLatency || 0)), tvClipBuffer.duration);
   source.start(0, at);
   tvClipSound = { source, startedAt: context.currentTime, offset: at };
   tvSyncFrame = requestAnimationFrame(syncTvClip);
@@ -1333,8 +1333,8 @@ function tvSubtitleLoop() {
 tvVideo.addEventListener("playing", tvSubtitleLoop);
 tvVideo.addEventListener("seeked", updateTvSubtitle);
 
-// ---------- Radio host: a short spoken intro at the start of each clip ----------
-// audio/tv-voice-01 … 09.m4a, one line per channel (the free Kokoro AI voice "Lewis",
+// ---------- Radio host: a short spoken intro at the start of some clips (TV_HOSTED) ----------
+// audio/tv-voice-01 … 07.m4a, one line per channel (the free Kokoro AI voice "Lewis",
 // made deeper, with a warm radio sound). While he talks the clip's music dips
 // ("ducking") and then comes back up.
 const tvVoice = document.querySelector("#tv-voice");
@@ -1348,14 +1348,12 @@ const TV_VOICE_DELAY_MS = 1500; // the clip plays on its own for a moment first
 // When he speaks in each file, [from, to] in seconds; the gaps between are his pauses.
 const TV_VOICE_PARTS = [
   [[0.0, 1.66], [2.75, 4.73], [5.7, 7.56]],
+  [[0.01, 1.15], [2.26, 3.93]],
   [[0.0, 0.92], [1.99, 3.53]],
   [[0.01, 1.54], [2.62, 4.62]],
   [[0.0, 1.4], [2.51, 3.76]],
   [[0.01, 1.13], [2.21, 3.75]],
-  [[0.01, 1.15], [2.26, 3.93]],
   [[0.0, 1.26], [2.34, 3.87]],
-  [[0.0, 1.1], [2.21, 3.46]],
-  [[0.01, 1.7], [2.8, 4.91]],
 ];
 let tvAudio = null; // the clip's sound, run through a volume knob we can turn smoothly
 let tvVoiceTimer = 0;
@@ -1407,15 +1405,19 @@ function stopTvVoice() {
 }
 
 function tvVoiceFile(n) {
-  return `audio/tv-voice-${String(n).padStart(2, "0")}.m4a?v=5`;
+  return `audio/tv-voice-${String(n).padStart(2, "0")}.m4a?v=6`;
 }
+// Only these channels have the host; the others go straight into the music.
+const TV_HOSTED = new Set([1, 7]);
 function loadTvVoice(n) {
   stopTvVoice();
+  if (!TV_HOSTED.has(n)) return;
   tvVoice.src = tvVoiceFile(n);
   tvVoice.preload = "auto";
 }
 
 function startTvVoice() {
+  if (!TV_HOSTED.has(tvChannel)) return;
   tvVoiceTimer = setTimeout(() => {
     if (tvVideo.paused) { // paused before he came in: he starts when it plays again
       tvVoiceHeldByPause = true;
