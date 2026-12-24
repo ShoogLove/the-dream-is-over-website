@@ -541,7 +541,7 @@ function warmSongStarts() {
   // background, so they start the moment they're opened. The snake fetches its own (snake.js).
   Promise.all(songs).then(() => {
     window.dispatchEvent(new Event("warm-extras"));
-    [tvFile(1, "jpg"), "audio/tv-clip-01.m4a?v=3"].forEach(warmFile);
+    [tvFile(1, "jpg"), "audio/tv-clip-01.m4a?v=4"].forEach(warmFile);
     // sound and video files are fetched by players, the same way the TV will ask for them
     // (the server keeps a separate copy for each way of asking)
     tvStatic.preload = "auto";
@@ -1074,6 +1074,8 @@ function varyTvSnow() {
 }
 const TV_STATIC_MIN_MS = 350; // short and sharp, like flicking the dial
 const TV_STATIC_MAX_MS = 4000; // give up waiting if a clip never loads
+const TV_SOUND_WAIT_MS = 1000; // once the picture is ready, wait at most this long for its sound
+let tvVideoReadyAt = 0; // when the picture was ready, under this snow
 let tvSnowUntil = 0;
 let tvSnowGiveUp = 0;
 let tvTuning = 0; // goes up on every channel change; late callbacks from an older one do nothing
@@ -1100,7 +1102,9 @@ function endTvSnow() {
 
 function tvSnowLoop() {
   const now = performance.now();
-  const ready = tvVideo.readyState >= 3 && tvClipSoundState !== "loading";
+  if (tvVideo.readyState >= 3 && !tvVideoReadyAt) tvVideoReadyAt = now;
+  // a slow connection: the picture goes on, and the sound joins it, in step, when it arrives
+  const ready = tvVideoReadyAt > 0 && (tvClipSoundState !== "loading" || now - tvVideoReadyAt > TV_SOUND_WAIT_MS);
   if (now < tvSnowUntil || (!ready && now < tvSnowGiveUp)) {
     tvSnowFrame = requestAnimationFrame(tvSnowLoop);
     return;
@@ -1158,6 +1162,7 @@ function whenTvFrameShows(callback) {
 function startTvSnow() {
   const now = performance.now();
   tvSnowUntil = now + TV_STATIC_MIN_MS;
+  tvVideoReadyAt = 0;
   tvSnowGiveUp = now + TV_STATIC_MAX_MS;
   tvSubtitle.textContent = "";
   stopTvClipSound();
@@ -1222,7 +1227,7 @@ function loadTvSound(url) {
 function fetchTvClipSound(n) {
   let sound = tvClipBuffers.get(n);
   if (!sound) {
-    sound = loadTvSound(`audio/tv-clip-${String(n).padStart(2, "0")}.m4a?v=3`);
+    sound = loadTvSound(`audio/tv-clip-${String(n).padStart(2, "0")}.m4a?v=4`);
     sound.catch(() => tvClipBuffers.delete(n)); // try again next time
   }
   tvClipBuffers.delete(n);
