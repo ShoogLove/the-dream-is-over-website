@@ -15,8 +15,8 @@
   const ctx = canvas.getContext("2d");
 
   const CELLS = 15; // the board is 15 x 15
-  const START_MS = 150; // time per step at the start
-  const FASTEST_MS = 75;
+  const START_MS = 185; // time per step at the start
+  const FASTEST_MS = 100;
   const BEST_KEY = "shoogSnakeBest2"; // renamed once to start everyone's best from 0
   try { localStorage.removeItem("shoogSnakeBest"); } catch (error) { /* private mode */ }
   // "The Dream Is Over" already sped up to 1.75x (faster and higher, like a tape running fast),
@@ -64,13 +64,13 @@
   const BOARD_SIZE = 10; // a score has to make the top 10 to ask for a name
   const SHOWN = 5; // how many are drawn on the board
   let board = null; // [{ name, score }], best first; null = no board
-  let mine = -1; // the row you just added, drawn highlighted
+  let mine = -1; // the row you just added, drawn highlighted (its place on the board)
   const nameForm = document.querySelector("#snake-name");
   const nameInput = document.querySelector("#snake-name-input");
   const nameSkip = document.querySelector("#snake-name-skip");
 
   function loadBoard() {
-    return fetch(`${SCORES_URL}?select=name,score&order=score.desc,created_at.asc&limit=${BOARD_SIZE}`, {
+    return fetch(`${SCORES_URL}?select=id,name,score&order=score.desc,created_at.asc&limit=${BOARD_SIZE}`, {
       headers: { apikey: SCORES_KEY },
       cache: "no-store",
     })
@@ -117,14 +117,21 @@
     closeNameForm();
     fetch(SCORES_URL, {
       method: "POST",
-      headers: { apikey: SCORES_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      headers: { apikey: SCORES_KEY, "Content-Type": "application/json", Prefer: "return=representation" },
       body: JSON.stringify({ name, score: saved }),
     })
-      .then(() => loadBoard())
-      .then(() => {
-        mine = board ? board.findIndex((row) => row.name === name && row.score === saved) : -1;
+      // the new row's id, so a tie with an older row of the same name and score
+      // still highlights the one you just added
+      .then((r) => (r.ok ? r.json().then((rows) => (rows && rows[0] ? rows[0].id : null), () => null) : false))
+      .then((id) => loadBoard().then(() => {
+        mine = -1;
+        if (board && id !== false) { // false: the save failed, so nothing is yours
+          board.forEach((row, i) => {
+            if (id != null ? row.id === id : row.name === name && row.score === saved) mine = i; // else the newest match
+          });
+        }
         draw();
-      })
+      }))
       .catch(() => {});
   });
   nameSkip.addEventListener("click", closeNameForm);
@@ -452,7 +459,7 @@
   // Before the first game the snake plays by itself behind the start button, like an arcade
   // cabinet waiting for a coin. It heads for the dish but never into a corner it can't get out
   // of, and starts over when it gets long. No sound, no score.
-  const DEMO_MS = 120;
+  const DEMO_MS = 145;
   const DEMO_LONGEST = 24;
   let demoLoop = 0;
   let demoLast = 0;
@@ -881,6 +888,7 @@
   });
   // ---------- the window ----------
   function open() {
+    sectionOpening("snake"); // the other sections close
     wakeSound();
     // the opening screen gets its music right away, inside the click (phones only allow
     // sound that starts there); a paused game keeps quiet until you resume
@@ -913,6 +921,7 @@
 
   button.addEventListener("click", () => (win.hidden ? open() : close()));
   closeButton.addEventListener("click", close);
+  window.addEventListener("section-open", ({ detail }) => { if (detail !== "snake" && !win.hidden) close(); });
   makeDraggable(win, frame, "button, canvas");
   window.addEventListener("resize", () => {
     if (win.hidden) return;

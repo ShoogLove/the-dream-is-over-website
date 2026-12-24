@@ -715,6 +715,18 @@ mysteryWindowClose.addEventListener("click", () => {
   closePopup(mysteryWindow, mysteryWindowFrame);
 });
 
+// One section at a time: opening bio, credits, tv, contact or snake closes the others.
+// Each section listens for "section-open" and closes itself when another one opens.
+function sectionOpening(name) {
+  window.dispatchEvent(new CustomEvent("section-open", { detail: name }));
+}
+window.addEventListener("section-open", ({ detail }) => {
+  if (detail !== "bio") closePressRoom();
+  if (detail !== "credits") creditWindows.forEach(([win, frame]) => { if (!win.hidden) closePopup(win, frame); });
+  if (detail !== "tv" && !tvWindow.hidden) closeTv();
+  if (detail !== "contact" && !contactWindow.hidden) closePopup(contactWindow, contactWindowFrame);
+});
+
 // Credits opens all the credit windows; clicking it again closes them all.
 const creditWindows = [
   [creditsWindow, creditsWindowFrame],
@@ -725,6 +737,7 @@ const creditWindows = [
 
 creditsButton.addEventListener("click", () => {
   const anyOpen = creditWindows.some(([win]) => !win.hidden);
+  if (!anyOpen) sectionOpening("credits");
   creditWindows.forEach(([win, frame]) => {
     if (anyOpen) {
       if (!win.hidden) closePopup(win, frame);
@@ -906,7 +919,7 @@ document.querySelector("#contact-write").href =
   `mailto:${emailAddress}?subject=${encodeURIComponent("The Dream Is Over")}`;
 
 contactButton.addEventListener("click", () => {
-  if (contactWindow.hidden) openPopup(contactWindow);
+  if (contactWindow.hidden) { sectionOpening("contact"); openPopup(contactWindow); }
   else closePopup(contactWindow, contactWindowFrame);
 });
 
@@ -1491,6 +1504,7 @@ tvButton.addEventListener("click", () => {
     closeTv();
     return;
   }
+  sectionOpening("tv");
   setupTvAudio();
   openPopup(tvWindow);
   tuneTv(tvChannel); // switching on: snow, then the channel from its start
@@ -1676,6 +1690,7 @@ let pressHideTimer = null;
 window.addEventListener("load", () => { pressPhoto.loading = "eager"; });
 
 function openPressRoom() {
+  if (pressRoom.hidden) sectionOpening("bio");
   clearTimeout(pressHideTimer); // reopened while still fading out
   pressRoom.hidden = false;
   pressRoom.scrollTop = 0;
